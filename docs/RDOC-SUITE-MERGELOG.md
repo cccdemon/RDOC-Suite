@@ -2,6 +2,8 @@
 
 ## Completed - 2026-12-12 (5): fp2 — Organisator traegt Personen ein, Vorlagen speichern
 
+Commit `112d9af`.
+
 Lokal in Docker geprueft: Image-Build (tsc Server + Web) gruen, 19 Unit-Tests, `fp2/scripts/smoke.mjs`
 mit 62 Pruefungen (15 neu: Rechte, doppelt eintragen, Nicht-Mitglied, Vorlage speichern/
 ueberschreiben/nutzen/loeschen), Browserlauf der neuen Oberflaeche ohne Konsolenfehler.
