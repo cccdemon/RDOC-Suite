@@ -2,7 +2,9 @@
 
 ## Completed - 2026-12-12 (5): fp2 — Organisator traegt Personen ein, Vorlagen speichern
 
-Commit `112d9af`.
+Commit `112d9af`. Deploy am selben Tag ueber Proxmox-Host → LXC 103: `git pull` (`25939c1`),
+`up -d --build fp2`; `db push` meldet Schema synchron, `/fp2-test/healthz` 200, neue Route ohne
+Login 401, `/fleetplanner/api/v1/health` 200 (alt, unveraendert). Caddy nicht angefasst.
 
 Lokal in Docker geprueft: Image-Build (tsc Server + Web) gruen, 19 Unit-Tests, `fp2/scripts/smoke.mjs`
 mit 62 Pruefungen (15 neu: Rechte, doppelt eintragen, Nicht-Mitglied, Vorlage speichern/
