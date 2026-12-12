@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added - fp2: Person eintragen, Vorlagen speichern (2026-12-12)
+
+Nur Testinstanz `fp2/`. Eventadmins und Eventhelferadmins tragen ein Mitglied des Servers in ein
+Event ein (`GET /api/events/:id/members`, `POST /api/events/:id/signups`); die Anmeldung ist sofort
+bestätigt und trägt in `Signup.addedByName`, wer sie eingetragen hat. Eventadmins speichern den
+Bedarf eines Events als Vorlage des Servers (`POST /api/events/:id/template`, neues Modell
+`Template`, `GET`/`DELETE /api/guilds/:id/templates`); beim Planen steht sie neben den
+mitgelieferten Vorlagen. Schema additiv, `prisma db push` beim Start. Smoke-Skript: 62 Prüfungen.
+
 ### Added - Fleetplanner 2.0 als Testinstanz unter `/fp2-test` (2026-12-12)
 
 Neues, eigenständiges npm-Projekt `fp2/` (nicht im pnpm-Workspace): Raidplaner für Star Citizen und

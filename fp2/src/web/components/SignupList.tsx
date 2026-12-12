@@ -1,4 +1,6 @@
-import type { EventView, PackPublic, SignupDto } from "../../shared/types";
+import { useState } from "react";
+import { api, message } from "../api";
+import type { AddSignupInput, EventView, MemberOptionDto, PackPublic, SignupDto } from "../../shared/types";
 import { DRAG_TYPE, type Placing, type Run } from "./Lineup";
 
 const STATUS: Record<string, { cls: string; word: string }> = {
@@ -26,6 +28,7 @@ function describe(s: SignupDto, view: EventView, pack: PackPublic): string {
   } else if (s.wishRole) parts.push(`als ${pack.slotKinds[s.wishRole]?.label ?? s.wishRole}`);
   else if (!s.offers.length) parts.push("lässt sich einteilen");
   if (s.lateMinutes) parts.push(`kommt ${s.lateMinutes} Minuten später`);
+  if (s.addedBy) parts.push(`Eingetragen von ${s.addedBy}`);
   return parts.join(". ") + ".";
 }
 
@@ -120,5 +123,81 @@ export function Participants({ view }: { view: EventView }) {
         ))}
       </tbody>
     </table>
+  );
+}
+
+/** Organizer enters a server member who did not sign up themselves. */
+export function AddMember({ view, pack, run }: { view: EventView; pack: PackPublic; run: Run }) {
+  const base = `/api/events/${view.event.id}`;
+  const [members, setMembers] = useState<MemberOptionDto[] | null>(null);
+  const [userId, setUserId] = useState("");
+  const [entryId, setEntryId] = useState("");
+  const [role, setRole] = useState("");
+  const [note, setNote] = useState("");
+  const [error, setError] = useState("");
+
+  const load = () => api<MemberOptionDto[]>("GET", `${base}/members`).then(setMembers).catch((e) => setError(message(e)));
+  const member = members?.find((m) => m.userId === userId);
+  const roles = pack.signup.roleChoice;
+
+  const submit = async () => {
+    if (!member) return;
+    const input: AddSignupInput = { userId: member.userId, profileEntryId: member.entries.some((e) => e.id === entryId) ? entryId : null, wishRole: role || null, note };
+    if (await run("POST", `${base}/signups`, input)) {
+      setUserId("");
+      setEntryId("");
+      setRole("");
+      setNote("");
+      void load();
+    }
+  };
+
+  return (
+    <details className="werkzeug" onToggle={(e) => { if ((e.currentTarget as HTMLDetailsElement).open) void load(); }}>
+      <summary>Person eintragen</summary>
+      {error && <p className="fehler">{error}</p>}
+      {members === null ? (
+        <p className="leise">Lade …</p>
+      ) : members.length === 0 ? (
+        <p className="leise">Alle bekannten Mitglieder sind schon angemeldet. Bekannt ist, wer sich hier mindestens einmal mit Discord angemeldet hat.</p>
+      ) : (
+        <form className="formular" onSubmit={(e) => { e.preventDefault(); void submit(); }}>
+          <label>
+            Mitglied
+            <select value={userId} onChange={(e) => { setUserId(e.target.value); setEntryId(""); }} required>
+              <option value="">Bitte wählen</option>
+              {members.map((m) => (
+                <option key={m.userId} value={m.userId}>{m.username}</option>
+              ))}
+            </select>
+          </label>
+          {pack.signup.profileRequired && member && (
+            <label>
+              {pack.profile.label}
+              <select value={entryId} onChange={(e) => setEntryId(e.target.value)}>
+                <option value="">noch offen</option>
+                {member.entries.map((en) => (
+                  <option key={en.id} value={en.id}>{en.name}{en.detail ? ` (${en.detail})` : ""}</option>
+                ))}
+              </select>
+            </label>
+          )}
+          {roles.length > 0 && (
+            <label>
+              Rolle
+              <select value={role} onChange={(e) => setRole(e.target.value)}>
+                <option value="">lässt sich einteilen</option>
+                {roles.map((r) => (
+                  <option key={r} value={r}>{pack.slotKinds[r]?.label ?? r}</option>
+                ))}
+              </select>
+            </label>
+          )}
+          <label>Notiz<input value={note} onChange={(e) => setNote(e.target.value)} maxLength={500} /></label>
+          <button type="submit" className="knopf" disabled={!member}>Eintragen und bestätigen</button>
+          <p className="klein leise">Die Person ist damit bestätigt und kann eingeteilt werden. Zur Auswahl steht, wer sich hier mindestens einmal mit Discord angemeldet hat.</p>
+        </form>
+      )}
+    </details>
   );
 }

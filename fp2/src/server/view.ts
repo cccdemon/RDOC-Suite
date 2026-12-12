@@ -103,6 +103,7 @@ function signupDto(pack: GamePack, s: FullEvent["signups"][number], full: boolea
     offers: s.offeredNodes.map((n) => ({ nodeId: n.id, name: n.name, status: n.status as NodeStatus })),
     placed: s.assignments.length > 0,
     reason: full ? s.reason : null,
+    addedBy: full ? s.addedByName : null,
   };
 }
 

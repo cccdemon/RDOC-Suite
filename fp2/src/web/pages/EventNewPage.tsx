@@ -3,7 +3,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { api, message } from "../api";
 import { usePack, useSession } from "../state";
 import { NeedsEditor, placesText } from "../components/NeedsEditor";
-import type { NeedInput } from "../../shared/types";
+import type { NeedInput, TemplateDto } from "../../shared/types";
 
 function defaultStart(): string {
   // Next full hour, one week ahead, in the browser's local time (datetime-local format).
@@ -34,13 +34,26 @@ export function EventNewPage() {
   const games = guild?.games ?? [];
   const game = games.includes(gameId) ? gameId : (games[0] ?? "");
   const pack = usePack(game || null);
+  const [saved, setSaved] = useState<TemplateDto[]>([]);
+  const activeGuildId = guild?.guildId ?? "";
+
+  // Templates the server saved itself. Failing to load them only hides them.
+  useEffect(() => {
+    setSaved([]);
+    if (!activeGuildId) return;
+    let alive = true;
+    api<TemplateDto[]>("GET", `/api/guilds/${activeGuildId}/templates`).then((rows) => { if (alive) setSaved(rows); }).catch(() => undefined);
+    return () => { alive = false; };
+  }, [activeGuildId]);
+  const savedForGame = saved.filter((t) => t.gameId === game);
 
   // A new game or template resets the needs to that template.
   useEffect(() => {
     if (!pack) return;
-    const p = pack.presets.find((x) => x.key === preset) ?? pack.presets[0];
+    const own = preset.startsWith("tpl:") ? saved.find((t) => `tpl:${t.id}` === preset && t.gameId === pack.id) : undefined;
+    const p = own ?? pack.presets.find((x) => x.key === preset) ?? pack.presets[0];
     setNeeds((p?.needs ?? []).map((n) => ({ kind: n.kind, count: n.count, typeKey: n.typeKey ?? null, perNode: n.perNode ?? null })));
-  }, [pack, preset]);
+  }, [pack, preset, saved]);
 
   if (!session?.user) return <p>Bitte melde dich an, um ein Event zu planen.</p>;
   if (guilds.length === 0) {
@@ -81,7 +94,7 @@ export function EventNewPage() {
             {guilds.length > 1 && (
               <label>
                 Server
-                <select value={guild?.guildId ?? ""} onChange={(e) => setGuildId(e.target.value)}>
+                <select value={guild?.guildId ?? ""} onChange={(e) => { setGuildId(e.target.value); setPreset(""); }}>
                   {guilds.map((g) => (
                     <option key={g.guildId} value={g.guildId}>{g.guildName}</option>
                   ))}
@@ -100,9 +113,24 @@ export function EventNewPage() {
               <label>
                 Vorlage
                 <select value={preset || pack.presets[0]?.key || ""} onChange={(e) => setPreset(e.target.value)}>
-                  {pack.presets.map((p) => (
-                    <option key={p.key} value={p.key}>{p.label}</option>
-                  ))}
+                  {savedForGame.length > 0 ? (
+                    <>
+                      <optgroup label="Mitgeliefert">
+                        {pack.presets.map((p) => (
+                          <option key={p.key} value={p.key}>{p.label}</option>
+                        ))}
+                      </optgroup>
+                      <optgroup label="Von diesem Server gespeichert">
+                        {savedForGame.map((t) => (
+                          <option key={t.id} value={`tpl:${t.id}`}>{t.name}</option>
+                        ))}
+                      </optgroup>
+                    </>
+                  ) : (
+                    pack.presets.map((p) => (
+                      <option key={p.key} value={p.key}>{p.label}</option>
+                    ))
+                  )}
                 </select>
               </label>
             )}

@@ -148,6 +148,47 @@ r = await juno.call("DELETE", `${ev}/signup`);
 check("Juno withdraws: status and ship gone", r.json.mySignup.status === "abgemeldet" && !r.json.nodes.some((n) => n.name === "Arrow"));
 check("squad need back to 0 of 6", need(r.json, "staffel")?.besetzt === 0, JSON.stringify(need(r.json, "staffel")));
 
+// Organizer enters a member who did not sign up.
+const nox = client();
+const noxSession = await nox.login("Nox", "teilnehmer");
+r = await nox.call("GET", `${ev}/members`);
+check("participant cannot list members", r.status === 403, String(r.status));
+r = await helper.call("GET", `${ev}/members`);
+check("member list offers Nox and withdrawn Juno, not confirmed Tibb", r.json.some((m) => m.username === "Nox") && r.json.some((m) => m.username === "Juno") && !r.json.some((m) => m.username === "Tibb"), JSON.stringify(r.json?.map?.((m) => m.username)));
+r = await nox.call("POST", `${ev}/signups`, { userId: noxSession.user.id });
+check("participant cannot enter someone", r.status === 403, String(r.status));
+r = await helper.call("POST", `${ev}/signups`, { userId: noxSession.user.id, wishRole: "soldat", note: "per Zuruf" });
+const noxSignup = r.json?.signups?.find((s) => s.username === "Nox");
+check("helper enters Nox: confirmed, marked as entered by Henk", r.status === 200 && noxSignup?.status === "bestaetigt" && noxSignup?.addedBy === "Henk", JSON.stringify(noxSignup ?? r.json));
+r = await helper.call("POST", `${ev}/signups`, { userId: noxSession.user.id });
+check("entering the same person twice is refused", r.status === 409, String(r.status));
+r = await helper.call("POST", `${ev}/signups`, { userId: "nobody" });
+check("a non-member cannot be entered", r.status === 404, String(r.status));
+r = await nox.call("GET", ev);
+check("Nox sees the own signup as confirmed", r.json.mySignup?.status === "bestaetigt");
+r = await helper.call("POST", `${ev}/autofill`, { apply: true });
+check("entered person gets a place: trupp 2 of 4", need(r.json, "trupp")?.besetzt === 2, JSON.stringify(need(r.json, "trupp")));
+
+// Saved templates.
+r = await helper.call("POST", `${ev}/template`, { name: "Konvoi" });
+check("helper cannot save a template", r.status === 403, String(r.status));
+r = await admin.call("POST", `${ev}/template`, { name: "Konvoi" });
+check("admin saves the needs as a template", r.status === 200 && r.json.needs.length === 3, JSON.stringify(r.json));
+const tplId = r.json.id;
+r = await admin.call("POST", `${ev}/template`, { name: "Konvoi" });
+check("saving under the same name overwrites", r.status === 200 && r.json.id === tplId);
+r = await helper.call("GET", `/api/guilds/${guildId}/templates`);
+check("helper cannot list templates", r.status === 403, String(r.status));
+r = await admin.call("GET", `/api/guilds/${guildId}/templates`);
+const tpl = r.json.find((t) => t.id === tplId);
+check("template is listed for the server", r.status === 200 && tpl?.name === "Konvoi" && tpl.gameId === "sc");
+r = await admin.call("POST", "/api/events", { guildId, gameId: "sc", title: "Aus Vorlage", description: "", startsAt: start, location: "", visibility: "server", needs: tpl.needs });
+const fromTpl = await admin.call("GET", `/api/events/${r.json.id}`);
+check("event from template: 11 places again", fromTpl.json.total.soll === 11, String(fromTpl.json?.total?.soll));
+r = await admin.call("DELETE", `/api/guilds/${guildId}/templates/${tplId}`);
+r = await admin.call("GET", `/api/guilds/${guildId}/templates`);
+check("template deleted", !r.json.some((t) => t.id === tplId));
+
 const guest = client();
 r = await guest.call("GET", ev);
 check("guest cannot read a server-internal event", r.status === 401, String(r.status));

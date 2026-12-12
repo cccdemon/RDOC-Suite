@@ -178,6 +178,8 @@ export type SignupDto = {
   offers: Array<{ nodeId: string; name: string; status: NodeStatus }>;
   placed: boolean;
   reason: string | null;
+  /** Name of the organizer who entered this person. null = signed up themselves. */
+  addedBy: string | null;
 };
 
 export type EventView = {
@@ -235,3 +237,10 @@ export type SignupInput = {
   wishSlotId?: string | null;
   offer?: null | { catalogKey?: string; customName?: string; customKlass?: string; selfPilot: boolean };
 };
+
+/** A server member an organizer can enter into an event. */
+export type MemberOptionDto = { userId: string; username: string; entries: Array<{ id: string; name: string; detail: string }> };
+
+export type AddSignupInput = { userId: string; profileEntryId?: string | null; wishRole?: string | null; note?: string };
+
+export type TemplateDto = { id: string; gameId: string; name: string; needs: NeedInput[]; createdBy: string };

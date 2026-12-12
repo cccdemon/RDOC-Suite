@@ -53,6 +53,7 @@ model Guild {
 
   memberships Membership[]
   events      Event[]
+  templates   Template[]
 }
 
 model Membership {
@@ -180,6 +181,8 @@ model Signup {
   reason         String?
   decidedById    String?
   decidedAt      DateTime?
+  // Set when an organizer entered this person instead of the person signing up.
+  addedByName    String?
   createdAt      DateTime  @default(now())
 
   event        Event         @relation(fields: [eventId], references: [id], onDelete: Cascade)
@@ -220,4 +223,19 @@ model AuditLog {
   event Event @relation(fields: [eventId], references: [id], onDelete: Cascade)
 
   @@index([eventId, createdAt])
+}
+
+// A saved set of needs per server and game, offered when planning an event.
+model Template {
+  id            String   @id @default(cuid())
+  guildId       String
+  gameId        String
+  name          String
+  needs         Json
+  createdByName String
+  createdAt     DateTime @default(now())
+
+  guild Guild @relation(fields: [guildId], references: [id], onDelete: Cascade)
+
+  @@unique([guildId, gameId, name])
 }

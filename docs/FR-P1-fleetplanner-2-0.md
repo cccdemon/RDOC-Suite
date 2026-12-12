@@ -465,8 +465,9 @@ bestehenden Fleetplanner anzufassen. Code in [`fp2/`](../fp2/), eigenes npm-Proj
 | Audit-Log pro Event | gebaut |
 | Discord-Login, Server aktivieren, Rollen aus Discord-Rollen | gebaut, **gegen echtes Discord noch nicht getestet** |
 | Discord-Events, DMs, „Interessiert" → Anmeldung, Ankündigungen | offen |
-| Mission-Cover, Umfragen, Wiederholungen, Vorlagen speichern, Partnerschaften | offen |
-| Organisator meldet jemanden ohne eigene Anmeldung an | offen |
+| Bedarf eines Events als Vorlage des Servers speichern und beim Planen wählen | gebaut |
+| Organisator trägt ein Mitglied ein, das sich nicht selbst angemeldet hat (sofort bestätigt, mit Vermerk wer eingetragen hat) | gebaut; zur Auswahl steht nur, wer sich schon einmal angemeldet hat |
+| Mission-Cover, Umfragen, Wiederholungen, Partnerschaften | offen |
 | Migration alter Operationen, Umschaltung | offen |
 | Mehrsprachigkeit | offen, nur Deutsch |
 
@@ -484,6 +485,6 @@ Abweichungen vom Konzept, bewusst:
   ein WoW-Pack mit Retail-Klassen aus dem Gedächtnis (E2), Charaktere von Hand (E6), Anmelden nur im
   Web (E7), ein Server kann beide Spiele (E8). Alles in den Packs bzw. `auth.ts` änderbar.
 
-Geprüft: Unit-Tests im Image, `fp2/scripts/smoke.mjs` (47 Prüfungen über beide Spiele inklusive
+Geprüft: Unit-Tests im Image, `fp2/scripts/smoke.mjs` (62 Prüfungen über beide Spiele inklusive
 Rechte und CSRF) gegen die lokale Instanz, dazu ein Durchlauf der Oberfläche in einem echten Browser
 (Desktop und Handy-Breite) ohne Konsolenfehler.

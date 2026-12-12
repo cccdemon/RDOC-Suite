@@ -4,7 +4,7 @@ import { api, message } from "../api";
 import { EVENT_STATUS_LABEL, ROLE_LABEL } from "../state";
 import { defaultNeed, NeedFields, placesText } from "./NeedsEditor";
 import type { Run } from "./Lineup";
-import type { AuditDto, EventView, NeedInput, PackPublic } from "../../shared/types";
+import type { AuditDto, EventView, NeedInput, PackPublic, TemplateDto } from "../../shared/types";
 
 function toLocalInput(iso: string): string {
   const d = new Date(iso);
@@ -49,6 +49,22 @@ export function EventAdmin({ view, pack, run }: { view: EventView; pack: PackPub
   const [need, setNeed] = useState<NeedInput>(() => defaultNeed(pack));
   const [audit, setAudit] = useState<AuditDto[] | null>(null);
   const [error, setError] = useState("");
+  const [templates, setTemplates] = useState<TemplateDto[] | null>(null);
+  const [tplName, setTplName] = useState(view.event.title);
+  const [tplNote, setTplNote] = useState("");
+  const tplBase = `/api/guilds/${view.event.guildId}/templates`;
+  const loadTemplates = () =>
+    api<TemplateDto[]>("GET", tplBase)
+      .then((rows) => setTemplates(rows.filter((t) => t.gameId === view.event.gameId)))
+      .catch((err) => setTplNote(message(err)));
+  const saveTemplate = () => {
+    const name = tplName.trim();
+    if (!name) return;
+    if (templates?.some((t) => t.name === name) && !window.confirm(`Die Vorlage „${name}“ gibt es schon. Überschreiben?`)) return;
+    api<TemplateDto>("POST", `${base}/template`, { name })
+      .then(() => { setTplNote(`Vorlage „${name}“ gespeichert.`); return loadTemplates(); })
+      .catch((err) => setTplNote(message(err)));
+  };
 
   return (
     <section className="tafel">
@@ -87,6 +103,41 @@ export function EventAdmin({ view, pack, run }: { view: EventView; pack: PackPub
           </div>
           <p className="klein leise">{pack.needKinds.find((k) => k.key === need.kind)?.help}</p>
         </div>
+      </details>
+
+      <details className="werkzeug" onToggle={(e) => { if ((e.currentTarget as HTMLDetailsElement).open) void loadTemplates(); }}>
+        <summary>Bedarf als Vorlage speichern</summary>
+        <form className="formular" onSubmit={(e) => { e.preventDefault(); saveTemplate(); }}>
+          <p>Speichert den Bedarf dieses Events ({view.needs.length} {view.needs.length === 1 ? "Zeile" : "Zeilen"}) für diesen Server. Beim Planen steht die Vorlage dann zur Auswahl. Anmeldungen und Aufstellung werden nicht gespeichert.</p>
+          <label>Name der Vorlage<input value={tplName} onChange={(e) => setTplName(e.target.value)} required maxLength={60} /></label>
+          <button type="submit" className="knopf" disabled={view.needs.length === 0 || !tplName.trim()}>Vorlage speichern</button>
+          {tplNote && <p role="status">{tplNote}</p>}
+        </form>
+        {templates && templates.length > 0 && (
+          <table className="tabelle klein">
+            <thead><tr><th>Gespeicherte Vorlagen</th><th>Von</th><th></th></tr></thead>
+            <tbody>
+              {templates.map((t) => (
+                <tr key={t.id}>
+                  <td>{t.name}</td>
+                  <td>{t.createdBy}</td>
+                  <td>
+                    <button
+                      type="button"
+                      className="knopf schmal gefahr"
+                      onClick={() => {
+                        if (!window.confirm(`Vorlage „${t.name}“ löschen?`)) return;
+                        api("DELETE", `${tplBase}/${t.id}`).then(() => { setTplNote(`Vorlage „${t.name}“ gelöscht.`); return loadTemplates(); }).catch((err) => setTplNote(message(err)));
+                      }}
+                    >
+                      Löschen
+                    </button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
       </details>
 
       <details

@@ -5,7 +5,7 @@ import { EVENT_STATUS_LABEL, formatWhen, ROLE_LABEL, usePack, useSession } from 
 import { BedarfZeile, Belegung } from "../components/Belegung";
 import { AddNode, Lineup, type Placing, type Run } from "../components/Lineup";
 import { SignupForm } from "../components/SignupForm";
-import { Participants, SignupList } from "../components/SignupList";
+import { AddMember, Participants, SignupList } from "../components/SignupList";
 import { EventAdmin, StatusControl } from "../components/EventAdmin";
 import type { EventView, PackPublic, SignupInput } from "../../shared/types";
 
@@ -246,6 +246,7 @@ export function EventPage() {
             <section className="tafel sp-anmeldungen">
               <h3>Anmeldungen</h3>
               <SignupList view={view} pack={pack} run={run} placing={placing} setPlacing={(p) => { setPlacing(p); if (p) setTab("aufstellung"); }} />
+              <AddMember key={view.event.id} view={view} pack={pack} run={run} />
             </section>
             {lineup}
             {coverage}

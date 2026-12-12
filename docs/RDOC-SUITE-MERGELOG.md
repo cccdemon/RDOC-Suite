@@ -1,5 +1,22 @@
 # RDOC Suite Merge Log
 
+## Completed - 2026-12-12 (5): fp2 — Organisator traegt Personen ein, Vorlagen speichern
+
+Lokal in Docker geprueft: Image-Build (tsc Server + Web) gruen, 19 Unit-Tests, `fp2/scripts/smoke.mjs`
+mit 62 Pruefungen (15 neu: Rechte, doppelt eintragen, Nicht-Mitglied, Vorlage speichern/
+ueberschreiben/nutzen/loeschen), Browserlauf der neuen Oberflaeche ohne Konsolenfehler.
+
+Auftrag des Users: „weiter" an der Testinstanz. Zwei offene Punkte aus Abschnitt 14 des Konzepts,
+die sich ohne echtes Discord pruefen lassen. Nur `fp2/` und Doku; der alte Fleetplanner bleibt
+unberuehrt.
+
+- **Person eintragen:** Eventadmin/Eventhelferadmin meldet ein Mitglied des Servers an, das sich
+  nicht selbst angemeldet hat (`GET /api/events/:id/members`, `POST /api/events/:id/signups`).
+  Die Anmeldung ist sofort bestaetigt und traegt, wer sie eingetragen hat (`Signup.addedByName`).
+- **Vorlagen speichern:** der Bedarf eines Events wird als Vorlage des Servers gespeichert und beim
+  Planen neben den mitgelieferten Vorlagen angeboten (neues Modell `Template`).
+- Schema-Aenderung additiv (eine nullable Spalte, eine neue Tabelle) → `prisma db push` beim Start.
+
 ## Completed - 2026-12-12 (4): Deploy `1ad4ab4` — Fleetplanner 2.0 Testinstanz live unter `/fp2-test`
 
 Vom User freigegeben („allow all … just do it"). Ueber Proxmox-Host → LXC 103: `git pull`,

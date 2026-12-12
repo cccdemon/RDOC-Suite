@@ -10,7 +10,7 @@ import { getPack } from "../packs/index.js";
 import type { GamePack } from "../packs/types.js";
 import { buildView, coverageByNeed, eventInclude, loadEvent, toLineup, totalCoverage, type FullEvent } from "../view.js";
 import { fail, Id, parse, requireUser } from "../http.js";
-import type { AuditDto, EffectiveRole, EventListItem, EventStatus, SignupStatus } from "../../shared/types.js";
+import type { AuditDto, EffectiveRole, EventListItem, EventStatus, MemberOptionDto, SignupStatus, TemplateDto } from "../../shared/types.js";
 
 const EVENT_STATUS = ["entwurf", "offen", "geschlossen", "laeuft", "beendet", "abgesagt"] as const;
 const OPEN_FOR_SIGNUP: readonly string[] = ["offen", "laeuft"];
@@ -628,7 +628,7 @@ export function registerEventRoutes(app: FastifyInstance): void {
     const signup = await prisma.signup.upsert({
       where: { eventId_userId: { eventId: c.ev.id, userId } },
       create: { eventId: c.ev.id, userId, status: body.status, note: body.note, lateMinutes: body.lateMinutes, profileEntryId, wishRole: body.wishRole, wishSlotId: null },
-      update: { status: body.status, note: body.note, lateMinutes: body.lateMinutes, profileEntryId, wishRole: body.wishRole, wishSlotId: null, reason: null, decidedById: null, decidedAt: null },
+      update: { status: body.status, note: body.note, lateMinutes: body.lateMinutes, profileEntryId, wishRole: body.wishRole, wishSlotId: null, reason: null, decidedById: null, decidedAt: null, addedByName: null },
     });
     await clearRequests(signup.id);
 
@@ -710,5 +710,125 @@ export function registerEventRoutes(app: FastifyInstance): void {
     const word = body.decision === "bestaetigt" ? "Bestätigt" : body.decision === "ersatz" ? "Auf die Ersatzbank" : "Abgelehnt";
     await audit(c, word, signup.user.username + (body.reason ? `: ${body.reason}` : ""));
     return sendView(reply, c);
+  });
+
+  // ── organizer enters a member ────────────────────────────────────
+  // Members who can still be entered: no signup yet, or withdrawn.
+  app.get("/api/events/:id/members", async (req, reply) => {
+    const c = await organizer(req, reply);
+    if (!c) return reply;
+    const taken = new Set(c.ev.signups.filter((s) => s.status !== "abgemeldet").map((s) => s.userId));
+    const members = await prisma.membership.findMany({ where: { guildId: c.ev.guildId }, include: { user: true }, take: 2000 });
+    const open = members.filter((m) => !taken.has(m.userId));
+    const entries = await prisma.profileEntry.findMany({ where: { gameId: c.ev.gameId, userId: { in: open.map((m) => m.userId) } }, orderBy: { createdAt: "asc" } });
+    const dto: MemberOptionDto[] = open
+      .map((m) => ({
+        userId: m.userId,
+        username: m.user.username,
+        entries: entries.filter((e) => e.userId === m.userId).map((e) => ({ id: e.id, name: e.name, detail: c.pack.profileDetail(e.data) })),
+      }))
+      .sort((a, b) => a.username.localeCompare(b.username, "de"));
+    return reply.send(dto);
+  });
+
+  app.post("/api/events/:id/signups", async (req, reply) => {
+    const c = await organizer(req, reply);
+    if (!c) return reply;
+    const body = parse(
+      z.object({ userId: Id, profileEntryId: Id.nullable().default(null), wishRole: Id.nullable().default(null), note: z.string().max(500).default("") }),
+      req.body,
+      reply,
+    );
+    if (!body) return reply;
+    const member = await prisma.membership.findUnique({ where: { guildId_userId: { guildId: c.ev.guildId, userId: body.userId } }, include: { user: true } });
+    if (!member) return fail(reply, 404, "not_found", "Diese Person ist kein Mitglied dieses Servers.");
+    const existing = c.ev.signups.find((s) => s.userId === body.userId);
+    if (existing && existing.status !== "abgemeldet") return fail(reply, 409, "exists", `${member.user.username} hat bereits eine Anmeldung.`);
+    if (body.wishRole && !c.pack.pub.signup.roleChoice.includes(body.wishRole)) return fail(reply, 400, "bad_request", "Diese Rolle gibt es hier nicht.");
+    let profileEntryId: string | null = null;
+    if (body.profileEntryId) {
+      const entry = await prisma.profileEntry.findFirst({ where: { id: body.profileEntryId, userId: body.userId, gameId: c.ev.gameId } });
+      if (!entry) return fail(reply, 400, "bad_request", `${c.pack.pub.profile.label} nicht gefunden.`);
+      profileEntryId = entry.id;
+    }
+    // Entered by an organizer = confirmed right away. A character is optional
+    // here: the organizer may not know which one the person brings.
+    const data = {
+      status: "bestaetigt",
+      note: body.note,
+      lateMinutes: null,
+      profileEntryId,
+      wishRole: body.wishRole,
+      wishSlotId: null,
+      reason: null,
+      decidedById: c.auth.user.id,
+      decidedAt: new Date(),
+      addedByName: c.auth.user.username,
+    };
+    try {
+      await prisma.signup.upsert({
+        where: { eventId_userId: { eventId: c.ev.id, userId: body.userId } },
+        create: { eventId: c.ev.id, userId: body.userId, ...data },
+        update: data,
+      });
+    } catch (e) {
+      if (isUniqueViolation(e)) return fail(reply, 409, "exists", `${member.user.username} hat bereits eine Anmeldung.`);
+      throw e;
+    }
+    await audit(c, "Eingetragen", member.user.username);
+    return sendView(reply, c);
+  });
+
+  // ── saved templates (needs of an event, per server and game) ─────
+  const templateDto = (t: { id: string; gameId: string; name: string; needs: unknown; createdByName: string }): TemplateDto => {
+    const needs = z.array(NeedSchema).safeParse(t.needs);
+    return {
+      id: t.id,
+      gameId: t.gameId,
+      name: t.name,
+      needs: needs.success ? needs.data.map((n) => ({ kind: n.kind, typeKey: n.typeKey ?? null, count: n.count, perNode: n.perNode ?? null })) : [],
+      createdBy: t.createdByName,
+    };
+  };
+
+  app.get("/api/guilds/:id/templates", async (req, reply) => {
+    const auth = await requireUser(req, reply);
+    if (!auth) return reply;
+    const p = parse(z.object({ id: Id }).passthrough(), req.params, reply);
+    if (!p) return reply;
+    if (!canAdmin(await roleFor(auth.user, p.id))) return fail(reply, 403, "forbidden", "Vorlagen sehen nur Eventadmins dieses Servers.");
+    const rows = await prisma.template.findMany({ where: { guildId: p.id }, orderBy: { name: "asc" } });
+    return reply.send(rows.map(templateDto));
+  });
+
+  app.post("/api/events/:id/template", async (req, reply) => {
+    const c = await organizer(req, reply, true);
+    if (!c) return reply;
+    const body = parse(z.object({ name: z.string().trim().min(1).max(60) }), req.body, reply);
+    if (!body) return reply;
+    if (c.ev.needs.length === 0) return fail(reply, 400, "bad_request", "Dieses Event hat keinen Bedarf, den man speichern könnte.");
+    const needs = c.ev.needs.map((n) => ({ kind: n.kind, typeKey: n.typeKey, count: n.count, perNode: n.perNode }));
+    const key = { guildId: c.ev.guildId, gameId: c.ev.gameId, name: body.name };
+    const known = await prisma.template.findUnique({ where: { guildId_gameId_name: key } });
+    if (!known && (await prisma.template.count({ where: { guildId: c.ev.guildId } })) >= 40) {
+      return fail(reply, 400, "limit", "Mehr als 40 Vorlagen pro Server sind nicht möglich. Lösche zuerst eine alte.");
+    }
+    const row = await prisma.template.upsert({
+      where: { guildId_gameId_name: key },
+      create: { ...key, needs, createdByName: c.auth.user.username },
+      update: { needs, createdByName: c.auth.user.username },
+    });
+    await audit(c, known ? "Vorlage überschrieben" : "Vorlage gespeichert", body.name);
+    return reply.send(templateDto(row));
+  });
+
+  app.delete("/api/guilds/:id/templates/:templateId", async (req, reply) => {
+    const auth = await requireUser(req, reply);
+    if (!auth) return reply;
+    const p = parse(z.object({ id: Id, templateId: Id }).passthrough(), req.params, reply);
+    if (!p) return reply;
+    if (!canAdmin(await roleFor(auth.user, p.id))) return fail(reply, 403, "forbidden", "Vorlagen löschen nur Eventadmins dieses Servers.");
+    await prisma.template.deleteMany({ where: { id: p.templateId, guildId: p.id } });
+    return reply.send({ ok: true });
   });
 }
