@@ -1,5 +1,23 @@
 # RDOC Suite Merge Log
 
+## Completed - 2026-12-12 (4): Deploy `1ad4ab4` — Fleetplanner 2.0 Testinstanz live unter `/fp2-test`
+
+Vom User freigegeben („allow all … just do it"). Ueber Proxmox-Host → LXC 103: `git pull`,
+`FP2_DB_PASSWORD` in die Server-`.env` ergaenzt (zufaellig erzeugt, nicht ausgegeben),
+`up -d --build fp2` (startet auch `fp2-db`). Die neue Caddy-Datei vorab in einem Wegwerf-Container
+validiert („Valid configuration"), dann `restart caddy-rdoc` — wenige Sekunden Unterbrechung fuer
+alle Hosts dieses Caddy, sonst wurde kein bestehender Dienst angefasst.
+
+Nachkontrolle von aussen: `/fleetplanner/` 200 und `/fleetplanner/api/v1/health` 200 (alt,
+unveraendert); `/fp2-test` 302 → `/fp2-test/`; `/fp2-test/` 200 mit Assets unter `/fp2-test/assets/`;
+`/fp2-test/api/session` 200 (`discordLogin: true`, `devLogin: false`); `/fp2-test/auth/dev` 404;
+`/fp2-test/auth/discord/start` 302 zu Discord mit Redirect-URI
+`https://suite.raumdock.org/fp2-test/auth/discord/callback`. Keine Fehler im fp2-Log.
+
+**Offen fuer den User:** diese Redirect-URI im Discord Developer Portal bei der App
+RDOC-Fleetplanner eintragen — ohne sie lehnt Discord den Login ab. Danach unter „Server" den
+eigenen Discord aktivieren. Der Login gegen echtes Discord ist bis dahin ungetestet.
+
 ## Completed - 2026-12-12 (3): Fleetplanner 2.0 als zweite Instanz unter `/fp2-test`
 
 Commit `7ae186c` (enthaelt auch die Schritte (1) Konzept und (2) Designstudie). Lokal in Docker
