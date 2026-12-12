@@ -2,6 +2,9 @@
 
 ## Completed - 2026-12-12 (3): Fleetplanner 2.0 als zweite Instanz unter `/fp2-test`
 
+Commit `7ae186c` (enthaelt auch die Schritte (1) Konzept und (2) Designstudie). Lokal in Docker
+geprueft: 19 Unit-Tests, `fp2/scripts/smoke.mjs` mit 47 Pruefungen, Browserlauf Desktop + Handy.
+
 Auftrag des Users: das System aus `docs/FR-P1-fleetplanner-2-0.md` bauen — als **weitere** Instanz
 unter `suite.raumdock.org/fp2-test`, ohne den bestehenden Fleetplanner anzufassen.
 
