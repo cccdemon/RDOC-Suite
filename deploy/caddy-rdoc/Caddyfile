@@ -22,6 +22,16 @@ suite.raumdock.org:9443 {
 		redir * /fleetplanner{uri} 301
 	}
 
+	# Fleetplanner 2.0 TEST instance — a separate service with its own database
+	# (docker-compose.prod.yml: fp2, fp2-db). The trailing slash in the matcher
+	# keeps it from catching look-alike paths; the bare path gets a redirect.
+	handle /fp2-test {
+		redir * /fp2-test/ 302
+	}
+	handle_path /fp2-test/* {
+		reverse_proxy 127.0.0.1:3220
+	}
+
 	handle_path /fleetplanner* {
 		reverse_proxy 127.0.0.1:3210 {
 			@upstream_5xx status 5xx

@@ -56,7 +56,7 @@ docker compose -f docker-compose.prod.yml logs -f fleetplanner
 ```
 
 Prod-Services (aus `docker-compose.prod.yml`): `caddy-rdoc`, `fleetplanner`, `fleetplanner-web`,
-`fleetplanner-db` (Postgres), `error-page`, `mission-cover`, `monitoring` (Prometheus),
+`fleetplanner-db` (Postgres), `fp2` + `fp2-db` (Testinstanz 2.0), `error-page`, `mission-cover`, `monitoring` (Prometheus),
 `alertmanager`, `postgres-exporter`, `node-exporter`, `grafana`.
 
 Alle Infra-/Deploy-Informationen liegen in [`docs/`](docs/) — kein STAND.md mehr.
@@ -241,6 +241,7 @@ Build läuft komplett im Container.
 | [apps/monitoring/](apps/monitoring/) | — (Prometheus-Image) | `rdoc-suite-monitoring` | **live** |
 | [apps/error-page/](apps/error-page/) | — (nginx static) | `rdoc-suite-error-page` | **live** |
 | [packages/fleetplanner-contracts/](packages/fleetplanner-contracts/) | `@rdoc-suite/fleetplanner-contracts` | — | **live** (SoT für API-Typen) |
+| [fp2/](fp2/) | — (eigenes **npm**-Projekt `rdoc-suite-fp2`, **nicht** im pnpm-Workspace) | `rdoc-suite-fp2` | **Testinstanz** Fleetplanner 2.0 unter `/fp2-test` |
 
 Prod-Only-Services ohne eigenes TS-Workspace: `alertmanager`, `postgres-exporter`, `node-exporter`, `grafana` (Standard-Images + Config).
 
@@ -274,6 +275,36 @@ Prod-Only-Services ohne eigenes TS-Workspace: `alertmanager`, `postgres-exporter
     kaputten Link auf.
 
 Autoritative Env-Referenz: das Zod-Schema in [apps/fleetplanner/src/config/env.ts](apps/fleetplanner/src/config/env.ts) — nicht die `.env`-Templates (beide sind gedriftet, siehe README).
+
+### Fleetplanner 2.0 Testinstanz (`fp2/`, `/fp2-test`)
+
+Zweite, unabhängige Instanz nach [docs/FR-P1-fleetplanner-2-0.md](docs/FR-P1-fleetplanner-2-0.md):
+Raidplaner für mehrere Spiele (Star Citizen, World of Warcraft). **Sie teilt mit dem bestehenden
+Fleetplanner nichts außer der Discord-App und dem Caddy** — kein Import aus `apps/fleetplanner`,
+eigene Postgres-DB (`fp2-db`), eigener Session-Cookie (`fp2_sid`, Pfad `/fp2-test`).
+
+- **Aufbau:** ein Fastify-Prozess liefert API und gebaute React-SPA. `fp2/src/server` (Kern,
+  Routen), `fp2/src/server/packs` (Game-Packs `sc`, `wow`: Daten + reine Funktionen),
+  `fp2/src/shared/types.ts` (DTOs für beide Seiten), `fp2/src/web` (SPA), `fp2/prisma`.
+- **Eine Regel:** alles, was ein Mensch besetzt, ist ein Slot. Die Deckungsrechnung steht **nur** in
+  [fp2/src/server/coverage.ts](fp2/src/server/coverage.ts); die SPA rechnet nie selbst. Ein Schiff
+  zählt erst mit bestätigtem Piloten.
+- **Rollen:** Plattformadmin (global), pro Discord Eventadmin / Eventhelferadmin / Teilnehmer, dazu
+  Gast. Jede Prüfung nimmt das Paar (Person, Server des Events) — `roleFor()` in `auth.ts`.
+- **Schema:** `prisma db push` beim Container-Start, **keine** Migrations-Historie (Testinstanz).
+- **Env:** `FP2_DB_PASSWORD` in der Server-`.env`; alles andere setzt `docker-compose.prod.yml`.
+  `FP2_DEV_LOGIN=1` (passwortloser Test-Login) verweigert den Start unter `NODE_ENV=production`.
+- **Discord-Portal:** Redirect-URI `https://suite.raumdock.org/fp2-test/auth/discord/callback`
+  muss in der App eingetragen sein, sonst scheitert der Login.
+
+```bash
+# lokal, ohne Discord (Test-Login), Port 3220
+docker compose -f fp2/docker-compose.local.yml up -d --build
+node fp2/scripts/smoke.mjs                 # kompletter Ablauf beider Spiele + Rechteprüfung
+docker build --target test fp2             # Unit-Tests (vitest) im Image
+# Prod (in LXC 103)
+docker compose -f docker-compose.prod.yml up -d --build fp2
+```
 
 ### Quirks, die schon Zeit gekostet haben
 
@@ -317,6 +348,7 @@ Anweisung. Vor dem Anfassen trotzdem gegen den Code prüfen; Pläne veralten sch
 
 | Datei | Inhalt | Status |
 |---|---|---|
+| [docs/FR-P1-fleetplanner-2-0.md](docs/FR-P1-fleetplanner-2-0.md) | **Prio 1 (Vorschlag).** Fleetplanner 2.0: Raidplaner für mehrere Spiele (Star Citizen, WoW) — spielneutraler Kern (Event/Knoten/Slot/Anmeldung), Game-Packs, neues Bedienkonzept. Acht offene Entscheidungen blockieren Phase 1. | **Testinstanz gebaut** (`fp2/`, `/fp2-test`); Migration, Discord-Events und Umschaltung offen |
 | [docs/orgmodule-implementationplan.md](docs/orgmodule-implementationplan.md) | Org-Modul: SC-Orgs als First-Class-Entities (`Org`, `OrgMembership`, `OrgInvite`) | Plan, kein Code |
 | [docs/FR-P2-fleetplanner-light.md](docs/FR-P2-fleetplanner-light.md) | **Prio 2.** Org-Operator vs Operator-Light; Op-Tier `personal`/`org` + Upgrade. | Plan, kein Code |
 | [docs/FR-P3-inactivity-alert.md](docs/FR-P3-inactivity-alert.md) | **Prio 3.** Member Last-Seen via Gateway-Bot + Alert bei Inaktivität. Braucht GUILD_MEMBERS Intent. | Plan, kein Code |

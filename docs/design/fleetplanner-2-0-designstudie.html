@@ -1,0 +1,527 @@
+<!DOCTYPE html>
+<html lang="de" data-theme="hell" data-game="sc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fleetplanner 2.0 – Designstudie</title>
+<!--
+  Designstudie zu docs/FR-P1-fleetplanner-2-0.md (Abschnitt 7).
+  Ein Vorschlag, keine Festlegung. Alle Namen, Termine und Zahlen sind erfunden.
+  Eigenständige Datei: kein Build, keine externen Schriften, keine Netzwerkzugriffe.
+-->
+<style>
+  :root {
+    /* Grundpalette, hell */
+    --papier: #EEF1F4;
+    --flaeche: #FFFFFF;
+    --tinte: #16202B;
+    --gedaempft: #556270;
+    --linie: #CDD5DD;
+    --mulde: #E3E8ED;
+    /* Status: immer Farbe + Zeichen + Wort */
+    --bestaetigt: #1B7448;
+    --angefragt: #A35F00;
+    --abgelehnt: #B3261E;
+    /* Spiel-Akzent, vom Game-Pack geliefert */
+    --akzent: #0E6E83;
+    --akzent-hell: #D9EDF1;
+    --auf-akzent: #FFFFFF;
+
+    --schrift-titel: "Bahnschrift", "DIN Alternate", "Roboto Condensed", "Arial Narrow", sans-serif;
+    --schrift-text: "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, "Helvetica Neue", sans-serif;
+
+    --r-klein: 4px;
+    --r-mittel: 8px;
+    --r-gross: 14px;
+  }
+  [data-theme="dunkel"] {
+    --papier: #10171E;
+    --flaeche: #1A242E;
+    --tinte: #E7EDF3;
+    --gedaempft: #9BA9B7;
+    --linie: #33414E;
+    --mulde: #232F3B;
+    --bestaetigt: #5CC991;
+    --angefragt: #F0B04A;
+    --abgelehnt: #FF8A80;
+    --akzent: #4FBFD6;
+    --akzent-hell: #17333B;
+    --auf-akzent: #06222A;
+  }
+  [data-game="wow"] { --akzent: #8E2F4B; --akzent-hell: #F6E1E7; --auf-akzent: #FFFFFF; }
+  [data-theme="dunkel"][data-game="wow"] { --akzent: #E58BA6; --akzent-hell: #3A1C26; --auf-akzent: #2A0D17; }
+
+  [data-game="sc"] .nur-wow, [data-game="wow"] .nur-sc { display: none !important; }
+
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--papier); color: var(--tinte);
+    font: 16px/1.5 var(--schrift-text); font-variant-numeric: tabular-nums;
+  }
+  h1, h2, h3, h4 { font-family: var(--schrift-titel); font-weight: 600; line-height: 1.15; margin: 0; }
+  h1 { font-size: 2.6rem; letter-spacing: -0.01em; }
+  h2 { font-size: 1.75rem; margin-bottom: 0.4rem; }
+  h3 { font-size: 1.2rem; }
+  h4 { font-size: 1rem; }
+  p { margin: 0; max-width: 68ch; }
+  .leise { color: var(--gedaempft); }
+  .klein { font-size: 0.875rem; }
+  :focus-visible { outline: 3px solid var(--akzent); outline-offset: 2px; }
+
+  .seite { max-width: 1240px; margin: 0 auto; padding: 2rem 1.25rem 5rem; }
+  .kopf { display: flex; flex-wrap: wrap; gap: 1.5rem; align-items: flex-end; justify-content: space-between; padding-bottom: 1.5rem; border-bottom: 2px solid var(--tinte); }
+  .kopf p { margin-top: 0.6rem; }
+  .schalter { display: flex; flex-wrap: wrap; gap: 1rem; }
+  .schaltergruppe { display: inline-flex; border: 1px solid var(--linie); border-radius: var(--r-mittel); overflow: hidden; background: var(--flaeche); }
+  .schaltergruppe button {
+    font: inherit; font-size: 0.9rem; padding: 0.5rem 0.9rem; border: 0; background: transparent; color: var(--tinte); cursor: pointer;
+  }
+  .schaltergruppe button[aria-pressed="true"] { background: var(--tinte); color: var(--papier); }
+
+  .abschnitt { margin-top: 3.5rem; }
+  .abschnitt > p { margin-bottom: 1.5rem; }
+  .raster { display: grid; gap: 1.25rem; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); }
+  .tafel { background: var(--flaeche); border: 1px solid var(--linie); border-radius: var(--r-gross); padding: 1.25rem; }
+  .tafel h3 { margin-bottom: 0.9rem; }
+
+  /* Farbfelder */
+  .farben { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 0.75rem; }
+  .farbe span { display: block; height: 52px; border-radius: var(--r-mittel); border: 1px solid var(--linie); }
+  .farbe b { display: block; font-weight: 600; font-size: 0.875rem; margin-top: 0.35rem; }
+
+  /* Knöpfe */
+  .knopf {
+    font: inherit; font-weight: 600; font-size: 0.95rem; padding: 0.6rem 1rem; border-radius: var(--r-mittel);
+    border: 1px solid var(--linie); background: var(--flaeche); color: var(--tinte); cursor: pointer;
+  }
+  .knopf.haupt { background: var(--akzent); border-color: var(--akzent); color: var(--auf-akzent); }
+  .knopf.schmal { padding: 0.3rem 0.6rem; font-size: 0.85rem; }
+  .knopf.gefahr { color: var(--abgelehnt); }
+  .reihe { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
+
+  /* Statusmarke: Zeichen + Wort, Farbe nur zusätzlich */
+  .marke { display: inline-flex; align-items: center; gap: 0.35rem; font-size: 0.85rem; font-weight: 600; white-space: nowrap; }
+  .marke::before { font-weight: 700; }
+  .marke.ok { color: var(--bestaetigt); } .marke.ok::before { content: "✓"; }
+  .marke.wartet { color: var(--angefragt); } .marke.wartet::before { content: "…"; }
+  .marke.nein { color: var(--abgelehnt); } .marke.nein::before { content: "✕"; }
+  .marke.frei { color: var(--gedaempft); } .marke.frei::before { content: "○"; }
+
+  /* Belegungsleiste: ein Feld je Platz. Das Kernstück der Studie. */
+  .belegung { display: flex; flex-wrap: wrap; gap: 4px; margin: 0.4rem 0 0.25rem; padding: 0; list-style: none; }
+  .belegung li { width: 22px; height: 22px; border-radius: var(--r-klein); border: 2px solid var(--linie); background: transparent; }
+  .belegung li.ok { background: var(--bestaetigt); border-color: var(--bestaetigt); }
+  .belegung li.wartet { border-color: var(--angefragt); background: repeating-linear-gradient(135deg, var(--angefragt) 0 3px, transparent 3px 6px); }
+  .bedarf + .bedarf { margin-top: 1rem; padding-top: 1rem; border-top: 1px solid var(--linie); }
+  .bedarf .kopfzeile { display: flex; justify-content: space-between; gap: 1rem; align-items: baseline; }
+  .bedarf .zahl { font-family: var(--schrift-titel); font-size: 1.15rem; font-weight: 600; white-space: nowrap; }
+
+  /* Platz (Slot) als Namensschild */
+  .platz {
+    display: flex; align-items: center; gap: 0.75rem; padding: 0.55rem 0.75rem; min-height: 48px;
+    background: var(--flaeche); border: 1px solid var(--linie); border-left: 5px solid var(--linie); border-radius: var(--r-mittel);
+  }
+  .platz + .platz { margin-top: 0.4rem; }
+  .platz .rolle { flex: 0 0 6.5rem; font-size: 0.875rem; color: var(--gedaempft); }
+  .platz .wer { flex: 1; min-width: 0; font-weight: 600; }
+  .platz .wer small { display: block; font-weight: 400; color: var(--gedaempft); font-size: 0.8rem; }
+  .platz.ok { border-left-color: var(--bestaetigt); }
+  .platz.wartet { border-left-color: var(--angefragt); }
+  .platz.frei { border-style: dashed; border-left-style: solid; background: transparent; }
+  .platz.frei .wer { font-weight: 400; color: var(--gedaempft); }
+  .platz.ziel { outline: 3px solid var(--akzent); outline-offset: 1px; background: var(--akzent-hell); }
+
+  /* Knoten: Verband, Schiff, Staffel, Gruppe */
+  .knoten { border: 1px solid var(--linie); border-radius: var(--r-gross); background: var(--mulde); padding: 0.85rem; }
+  .knoten + .knoten { margin-top: 0.85rem; }
+  .knoten > header { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.35rem 0.75rem; margin-bottom: 0.65rem; }
+  .knoten > header .art { font-size: 0.8rem; color: var(--gedaempft); }
+  .knoten > header .stand { margin-left: auto; font-size: 0.85rem; font-weight: 600; }
+  .knoten.zu > header { margin-bottom: 0; align-items: center; }
+  .knoten .knoten { background: var(--flaeche); margin-top: 0.65rem; }
+  .anbord { margin: 0.65rem 0 0 0.5rem; padding-left: 0.85rem; border-left: 3px solid var(--akzent); }
+  .anbord > p { font-size: 0.8rem; color: var(--gedaempft); margin-bottom: 0.4rem; }
+  .anbord .knoten { margin-top: 0; }
+  .anbord .knoten + .knoten { margin-top: 0.65rem; }
+  .warnung { color: var(--angefragt); font-weight: 600; }
+
+  /* Hinweis des Game-Packs */
+  .hinweis { display: flex; gap: 0.6rem; padding: 0.7rem 0.8rem; border-radius: var(--r-mittel); background: var(--mulde); border-left: 5px solid var(--angefragt); font-size: 0.9rem; }
+  .hinweis + .hinweis { margin-top: 0.5rem; }
+
+  /* Anmeldungsliste */
+  .anmeldung { padding: 0.75rem 0; border-top: 1px solid var(--linie); }
+  .anmeldung:first-of-type { border-top: 0; padding-top: 0; }
+  .anmeldung .oben { display: flex; justify-content: space-between; gap: 0.75rem; align-items: baseline; }
+  .anmeldung .angebot { font-size: 0.875rem; color: var(--gedaempft); margin: 0.1rem 0 0.5rem; }
+  .gruppe-titel { font-size: 0.875rem; font-weight: 600; color: var(--gedaempft); margin: 1.1rem 0 0.5rem; }
+  .gruppe-titel:first-child { margin-top: 0; }
+
+  /* Bildschirme */
+  .buehne { display: grid; grid-template-columns: 360px minmax(0, 1fr); gap: 2rem; align-items: start; }
+  .telefon { border: 10px solid var(--tinte); border-radius: 34px; background: var(--papier); overflow: hidden; }
+  .telefon .inhalt { padding: 1.1rem 1rem 1.4rem; }
+  .band { background: var(--akzent); color: var(--auf-akzent); padding: 1.1rem 1rem 1.2rem; }
+  .band .spiel { font-size: 0.85rem; opacity: 0.9; }
+  .band h3 { font-size: 1.6rem; margin: 0.15rem 0 0.5rem; }
+  .eckdaten { display: grid; grid-template-columns: auto 1fr; gap: 0.15rem 0.75rem; font-size: 0.9rem; margin: 0; }
+  .eckdaten dt { opacity: 0.85; } .eckdaten dd { margin: 0; font-weight: 600; }
+  .meinstand { background: var(--flaeche); border: 1px solid var(--linie); border-left: 5px solid var(--angefragt); border-radius: var(--r-mittel); padding: 0.8rem 0.9rem; margin-bottom: 1.1rem; }
+  .meinstand p { font-weight: 600; }
+  .meinstand .reihe { margin-top: 0.6rem; }
+  .fenster { background: var(--flaeche); border: 1px solid var(--linie); border-radius: var(--r-gross); overflow: hidden; }
+  .fensterkopf { display: flex; flex-wrap: wrap; gap: 0.75rem 1.5rem; align-items: center; justify-content: space-between; padding: 0.9rem 1.1rem; border-bottom: 1px solid var(--linie); }
+  .fensterkopf .wo { font-size: 0.875rem; color: var(--gedaempft); }
+  .spalten { display: grid; grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.35fr) minmax(0, 0.85fr); }
+  .spalte { padding: 1.1rem; min-width: 0; }
+  .spalte + .spalte { border-left: 1px solid var(--linie); }
+  .spalte > h4 { margin-bottom: 0.9rem; font-size: 1.1rem; }
+  .bildtext { margin-top: 0.75rem; }
+
+  @media (max-width: 1080px) {
+    .buehne { grid-template-columns: 1fr; }
+    .telefon { max-width: 360px; }
+    .spalten { grid-template-columns: 1fr; }
+    .spalte + .spalte { border-left: 0; border-top: 1px solid var(--linie); }
+  }
+  @media (max-width: 520px) { h1 { font-size: 2rem; } .platz .rolle { flex-basis: 5rem; } }
+</style>
+</head>
+<body>
+<div class="seite">
+
+  <header class="kopf">
+    <div>
+      <h1>Fleetplanner 2.0, Designstudie</h1>
+      <p class="leise">Vorschlag zur Gestaltung. Alle Namen, Termine und Zahlen sind erfunden. Schalte Spiel und Modus um: Aufbau und Bedienung bleiben gleich, nur Wörter und Akzentfarbe wechseln.</p>
+    </div>
+    <div class="schalter">
+      <div class="schaltergruppe" role="group" aria-label="Spiel">
+        <button type="button" data-setze="game" data-wert="sc" aria-pressed="true">Star Citizen</button>
+        <button type="button" data-setze="game" data-wert="wow" aria-pressed="false">World of Warcraft</button>
+      </div>
+      <div class="schaltergruppe" role="group" aria-label="Modus">
+        <button type="button" data-setze="theme" data-wert="hell" aria-pressed="true">Hell</button>
+        <button type="button" data-setze="theme" data-wert="dunkel" aria-pressed="false">Dunkel</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ───────────── Leitidee ───────────── -->
+  <section class="abschnitt">
+    <h2>Leitidee: ein Feld je Platz</h2>
+    <p>Die alte Anzeige zeigte „100 %" und verschwieg, wovon. Hier steht jeder Platz als eigenes Feld da. Man sieht ohne Rechnen, was besetzt ist, was auf Bestätigung wartet und was fehlt. Die Zahl daneben nennt immer beide Seiten.</p>
+    <div class="raster">
+      <div class="tafel">
+        <div class="bedarf nur-sc">
+          <div class="kopfzeile"><h4>Jägerplätze</h4><span class="zahl">2 von 6 besetzt</span></div>
+          <ul class="belegung" aria-label="2 besetzt, 1 wartet auf Bestätigung, 3 frei"><li class="ok"></li><li class="ok"></li><li class="wartet"></li><li></li><li></li><li></li></ul>
+          <p class="klein leise">3 Staffeln zu je 2 Jägern. Ein Jäger zählt erst mit Pilot.</p>
+        </div>
+        <div class="bedarf nur-wow">
+          <div class="kopfzeile"><h4>Heiler</h4><span class="zahl">3 von 4 besetzt</span></div>
+          <ul class="belegung" aria-label="3 besetzt, 1 wartet auf Bestätigung"><li class="ok"></li><li class="ok"></li><li class="ok"></li><li class="wartet"></li></ul>
+          <p class="klein leise">Eine Anmeldung wartet auf deine Bestätigung.</p>
+        </div>
+      </div>
+      <div class="tafel">
+        <h3>Legende</h3>
+        <div class="reihe" style="gap:1.25rem">
+          <span class="reihe"><ul class="belegung" style="margin:0"><li class="ok"></li></ul><span class="marke ok">bestätigt</span></span>
+          <span class="reihe"><ul class="belegung" style="margin:0"><li class="wartet"></li></ul><span class="marke wartet">wartet</span></span>
+          <span class="reihe"><ul class="belegung" style="margin:0"><li></li></ul><span class="marke frei">frei</span></span>
+        </div>
+        <p class="klein leise" style="margin-top:0.9rem">Status trägt immer drei Zeichen zugleich: Farbe, Symbol und Wort. Wer Farben schlecht unterscheidet, verliert nichts.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ───────────── Grundlagen ───────────── -->
+  <section class="abschnitt">
+    <h2>Grundlagen</h2>
+    <p>Kühles Papiergrau statt Schwarz, eine schmale Titelschrift wie auf einem Dienstplan, eine ruhige Textschrift für alles andere. Keine Versalien-Etiketten, keine Schreibmaschinenschrift.</p>
+    <div class="raster">
+      <div class="tafel">
+        <h3>Farben</h3>
+        <div class="farben">
+          <div class="farbe"><span style="background:var(--papier)"></span><b>Papier</b><span class="klein leise" style="border:0;height:auto">Seitengrund</span></div>
+          <div class="farbe"><span style="background:var(--flaeche)"></span><b>Fläche</b><span class="klein leise" style="border:0;height:auto">Tafeln, Plätze</span></div>
+          <div class="farbe"><span style="background:var(--tinte)"></span><b>Tinte</b><span class="klein leise" style="border:0;height:auto">Text</span></div>
+          <div class="farbe"><span style="background:var(--akzent)"></span><b>Spiel-Akzent</b><span class="klein leise" style="border:0;height:auto">aus dem Game-Pack</span></div>
+          <div class="farbe"><span style="background:var(--bestaetigt)"></span><b>Bestätigt</b></div>
+          <div class="farbe"><span style="background:var(--angefragt)"></span><b>Wartet</b></div>
+          <div class="farbe"><span style="background:var(--abgelehnt)"></span><b>Abgelehnt</b></div>
+        </div>
+      </div>
+      <div class="tafel">
+        <h3>Schrift</h3>
+        <p style="font-family:var(--schrift-titel);font-size:2rem;font-weight:600;line-height:1.1">Samstag, 20 Uhr</p>
+        <p class="klein leise" style="margin-bottom:0.9rem">Titel: Bahnschrift (auf Windows vorhanden), sonst eine schmale Grotesk.</p>
+        <p>Text in Segoe UI oder der Systemschrift. Sätze in normaler Schreibweise, Zahlen in Tabellenziffern: 2 von 6, 11 von 14.</p>
+        <p class="klein leise" style="margin-top:0.9rem">Für die Umsetzung eine Schrift fest einbinden, damit es überall gleich aussieht.</p>
+      </div>
+      <div class="tafel">
+        <h3>Knöpfe</h3>
+        <div class="reihe" style="margin-bottom:0.9rem">
+          <button class="knopf haupt" type="button">Anmelden</button>
+          <button class="knopf" type="button">Anmeldung ändern</button>
+          <button class="knopf gefahr" type="button">Abmelden</button>
+        </div>
+        <p class="klein leise">Pro Ansicht genau ein Hauptknopf in der Spielfarbe. Der Knopf sagt, was passiert, und heißt überall gleich.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ───────────── Bausteine ───────────── -->
+  <section class="abschnitt">
+    <h2>Bausteine</h2>
+    <p>Der Platz ist das kleinste Teil und sieht in beiden Spielen gleich aus. Ein freier Platz ist gestrichelt und sagt, was er braucht.</p>
+    <div class="raster">
+      <div class="tafel">
+        <h3>Platz</h3>
+        <div class="nur-sc">
+          <div class="platz ok"><span class="rolle">Pilot</span><span class="wer">Maro</span><span class="marke ok">bestätigt</span></div>
+          <div class="platz wartet"><span class="rolle">Schütze</span><span class="wer">Tibb<small>möchte diesen Platz</small></span><span class="marke wartet">wartet</span></div>
+          <div class="platz frei"><span class="rolle">Ingenieur</span><span class="wer">frei</span><span class="marke frei">frei</span></div>
+          <div class="platz frei ziel"><span class="rolle">Schütze</span><span class="wer">Hier ablegen: Juno</span></div>
+        </div>
+        <div class="nur-wow">
+          <div class="platz ok"><span class="rolle">Tank</span><span class="wer">Brannok<small>Krieger</small></span><span class="marke ok">bestätigt</span></div>
+          <div class="platz wartet"><span class="rolle">Heiler</span><span class="wer">Lysa<small>Priesterin</small></span><span class="marke wartet">wartet</span></div>
+          <div class="platz frei"><span class="rolle">Schaden</span><span class="wer">frei</span><span class="marke frei">frei</span></div>
+          <div class="platz frei ziel"><span class="rolle">Schaden</span><span class="wer">Hier ablegen: Corvin</span></div>
+        </div>
+      </div>
+      <div class="tafel">
+        <h3>Hinweise</h3>
+        <div class="nur-sc">
+          <div class="hinweis"><span>Die Gladius an Bord der Idris hat keinen Piloten und zählt deshalb nicht zum Bedarf.</span></div>
+          <div class="hinweis"><span>Juno ist auf zwei Plätzen eingeteilt.</span></div>
+        </div>
+        <div class="nur-wow">
+          <div class="hinweis"><span>Ein Heiler fehlt. Bestätige Lysa oder setze jemanden um.</span></div>
+          <div class="hinweis"><span>Gruppe 3 hat sechs Personen, vorgesehen sind fünf.</span></div>
+        </div>
+        <p class="klein leise" style="margin-top:0.9rem">Hinweise warnen und sagen, was hilft. Sie sperren nichts.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ───────────── Bildschirme ───────────── -->
+  <section class="abschnitt">
+    <h2>Zwei Bildschirme</h2>
+    <p>Links die Event-Seite, wie ein Teilnehmer sie am Handy sieht. Rechts dieselbe Seite für Eventadmin und Eventhelferadmin mit eingeschalteten Werkzeugen.</p>
+
+    <div class="buehne">
+
+      <!-- Handy: Teilnehmer -->
+      <div>
+        <div class="telefon">
+          <div class="band">
+            <div class="spiel nur-sc">Star Citizen</div>
+            <div class="spiel nur-wow">World of Warcraft</div>
+            <h3 class="nur-sc">Konvoi-Schutz</h3>
+            <h3 class="nur-wow">Raidabend</h3>
+            <dl class="eckdaten">
+              <dt>Wann</dt><dd class="nur-sc">Samstag, 19. Dezember, 20:00 Uhr</dd><dd class="nur-wow">Mittwoch, 16. Dezember, 19:30 Uhr</dd>
+              <dt>Wo</dt><dd class="nur-sc">Area18, Hangar 4</dd><dd class="nur-wow">Treffen am Raideingang</dd>
+              <dt>Leitung</dt><dd class="nur-sc">Maro</dd><dd class="nur-wow">Brannok</dd>
+            </dl>
+          </div>
+          <div class="inhalt">
+            <div class="meinstand">
+              <p>Du bist angemeldet. Die Bestätigung steht aus.</p>
+              <p class="klein leise nur-sc">Dein Angebot: Arrow mit dir als Pilot.</p>
+              <p class="klein leise nur-wow">Dein Charakter: Lysa, Priesterin, als Heilerin.</p>
+              <div class="reihe"><button class="knopf schmal" type="button">Anmeldung ändern</button><button class="knopf schmal gefahr" type="button">Abmelden</button></div>
+            </div>
+
+            <h4 style="margin-bottom:0.6rem">Was gebraucht wird</h4>
+            <div class="nur-sc">
+              <div class="bedarf"><div class="kopfzeile"><span>Jägerplätze</span><span class="zahl">2 von 6</span></div><ul class="belegung"><li class="ok"></li><li class="ok"></li><li class="wartet"></li><li></li><li></li><li></li></ul></div>
+              <div class="bedarf"><div class="kopfzeile"><span>Große Schiffe</span><span class="zahl">1 von 2</span></div><ul class="belegung"><li class="ok"></li><li></li></ul></div>
+              <div class="bedarf"><div class="kopfzeile"><span>Bodentrupp</span><span class="zahl">3 von 4</span></div><ul class="belegung"><li class="ok"></li><li class="ok"></li><li class="ok"></li><li></li></ul></div>
+            </div>
+            <div class="nur-wow">
+              <div class="bedarf"><div class="kopfzeile"><span>Tanks</span><span class="zahl">2 von 2</span></div><ul class="belegung"><li class="ok"></li><li class="ok"></li></ul></div>
+              <div class="bedarf"><div class="kopfzeile"><span>Heiler</span><span class="zahl">3 von 4</span></div><ul class="belegung"><li class="ok"></li><li class="ok"></li><li class="ok"></li><li class="wartet"></li></ul></div>
+              <div class="bedarf"><div class="kopfzeile"><span>Schaden</span><span class="zahl">11 von 14</span></div><ul class="belegung"><li class="ok"></li><li class="ok"></li><li class="ok"></li><li class="ok"></li><li class="ok"></li><li class="ok"></li><li class="ok"></li><li class="ok"></li><li class="ok"></li><li class="ok"></li><li class="ok"></li><li class="wartet"></li><li></li><li></li></ul></div>
+            </div>
+          </div>
+        </div>
+        <p class="klein leise bildtext">Der eigene Stand steht immer ganz oben in einem Satz. Ein Gast sieht an dieser Stelle „Mit Discord anmelden".</p>
+      </div>
+
+      <!-- Desktop: Planungsansicht -->
+      <div>
+        <div class="fenster">
+          <div class="fensterkopf">
+            <div>
+              <h3 class="nur-sc">Konvoi-Schutz planen</h3>
+              <h3 class="nur-wow">Raidabend planen</h3>
+              <div class="wo nur-sc">Samstag, 19. Dezember, 20:00 Uhr. Anmeldung offen.</div>
+              <div class="wo nur-wow">Mittwoch, 16. Dezember, 19:30 Uhr. Anmeldung offen.</div>
+            </div>
+            <div class="reihe">
+              <button class="knopf" type="button">Eckdaten bearbeiten</button>
+              <button class="knopf haupt" type="button">Freie Plätze verteilen</button>
+            </div>
+          </div>
+
+          <div class="spalten">
+            <!-- Anmeldungen -->
+            <div class="spalte">
+              <h4>Anmeldungen</h4>
+
+              <div class="nur-sc">
+                <p class="gruppe-titel">Warten auf dich (2)</p>
+                <div class="anmeldung">
+                  <div class="oben"><strong>Juno</strong><span class="marke wartet">wartet</span></div>
+                  <p class="angebot">Bietet eine Arrow an, fliegt selbst.</p>
+                  <div class="reihe"><button class="knopf schmal haupt" type="button">Bestätigen</button><button class="knopf schmal" type="button">Ersatzbank</button><button class="knopf schmal gefahr" type="button">Ablehnen</button></div>
+                </div>
+                <div class="anmeldung">
+                  <div class="oben"><strong>Tibb</strong><span class="marke wartet">wartet</span></div>
+                  <p class="angebot">Möchte Schütze auf der Idris sein.</p>
+                  <div class="reihe"><button class="knopf schmal haupt" type="button">Bestätigen</button><button class="knopf schmal" type="button">Ersatzbank</button><button class="knopf schmal gefahr" type="button">Ablehnen</button></div>
+                </div>
+                <p class="gruppe-titel">Bestätigt, noch ohne Platz (1)</p>
+                <div class="anmeldung">
+                  <div class="oben"><strong>Kestrel</strong><span class="marke ok">bestätigt</span></div>
+                  <p class="angebot">Lässt sich einteilen. Zieh den Namen auf einen freien Platz.</p>
+                </div>
+              </div>
+
+              <div class="nur-wow">
+                <p class="gruppe-titel">Warten auf dich (2)</p>
+                <div class="anmeldung">
+                  <div class="oben"><strong>Lysa</strong><span class="marke wartet">wartet</span></div>
+                  <p class="angebot">Priesterin, meldet sich als Heilerin.</p>
+                  <div class="reihe"><button class="knopf schmal haupt" type="button">Bestätigen</button><button class="knopf schmal" type="button">Ersatzbank</button><button class="knopf schmal gefahr" type="button">Ablehnen</button></div>
+                </div>
+                <div class="anmeldung">
+                  <div class="oben"><strong>Corvin</strong><span class="marke wartet">wartet</span></div>
+                  <p class="angebot">Magier, Schaden. Kommt 20 Minuten später.</p>
+                  <div class="reihe"><button class="knopf schmal haupt" type="button">Bestätigen</button><button class="knopf schmal" type="button">Ersatzbank</button><button class="knopf schmal gefahr" type="button">Ablehnen</button></div>
+                </div>
+                <p class="gruppe-titel">Ersatzbank (1)</p>
+                <div class="anmeldung">
+                  <div class="oben"><strong>Edda</strong><span class="marke ok">bestätigt</span></div>
+                  <p class="angebot">Jägerin, Schaden. Springt ein, wenn jemand ausfällt.</p>
+                </div>
+              </div>
+            </div>
+
+            <!-- Aufstellung -->
+            <div class="spalte">
+              <h4>Aufstellung</h4>
+
+              <div class="nur-sc">
+                <div class="knoten">
+                  <header><h4>Idris</h4><span class="art">Träger, großes Schiff</span><span class="stand marke ok">zählt zum Bedarf</span></header>
+                  <div class="platz ok"><span class="rolle">Pilot</span><span class="wer">Maro</span><span class="marke ok">bestätigt</span></div>
+                  <div class="platz wartet"><span class="rolle">Schütze</span><span class="wer">Tibb</span><span class="marke wartet">wartet</span></div>
+                  <div class="platz frei"><span class="rolle">Ingenieur</span><span class="wer">frei</span><span class="marke frei">frei</span></div>
+                  <div class="anbord">
+                    <p>An Bord der Idris</p>
+                    <div class="knoten">
+                      <header><h4>Gladius</h4><span class="art">Jäger</span><span class="stand warnung">Pilot fehlt</span></header>
+                      <div class="platz frei"><span class="rolle">Pilot</span><span class="wer">frei</span><span class="marke frei">frei</span></div>
+                    </div>
+                    <div class="knoten">
+                      <header><h4>Ursa</h4><span class="art">Fahrzeug</span><span class="stand marke ok">zählt zum Bedarf</span></header>
+                      <div class="platz ok"><span class="rolle">Fahrer</span><span class="wer">Henk</span><span class="marke ok">bestätigt</span></div>
+                    </div>
+                  </div>
+                </div>
+                <div class="knoten">
+                  <header><h4>Staffel Rot</h4><span class="art">2 Jäger</span><span class="stand">1 von 2 besetzt</span></header>
+                  <div class="knoten">
+                    <header><h4>Arrow</h4><span class="art">Jäger</span><span class="stand marke ok">zählt zum Bedarf</span></header>
+                    <div class="platz ok"><span class="rolle">Pilot</span><span class="wer">Sverre</span><span class="marke ok">bestätigt</span></div>
+                  </div>
+                  <div class="platz frei" style="margin-top:0.65rem"><span class="rolle">Jäger</span><span class="wer">Noch kein Schiff. Juno bietet eine Arrow an.</span></div>
+                </div>
+                <div class="knoten zu"><header><h4>Staffel Blau</h4><span class="art">2 Jäger</span><span class="stand">1 von 2 besetzt</span><button class="knopf schmal" type="button" aria-expanded="false">Aufklappen</button></header></div>
+                <div class="knoten zu"><header><h4>Staffel Gelb</h4><span class="art">2 Jäger</span><span class="stand">0 von 2 besetzt</span><button class="knopf schmal" type="button" aria-expanded="false">Aufklappen</button></header></div>
+                <div class="knoten zu"><header><h4>Trupp 1</h4><span class="art">4 Soldaten</span><span class="stand">3 von 4 besetzt</span><button class="knopf schmal" type="button" aria-expanded="false">Aufklappen</button></header></div>
+              </div>
+
+              <div class="nur-wow">
+                <div class="knoten">
+                  <header><h4>Gruppe 1</h4><span class="art">5 Plätze</span><span class="stand">4 von 5 besetzt</span></header>
+                  <div class="platz ok"><span class="rolle">Tank</span><span class="wer">Brannok<small>Krieger</small></span><span class="marke ok">bestätigt</span></div>
+                  <div class="platz wartet"><span class="rolle">Heiler</span><span class="wer">Lysa<small>Priesterin</small></span><span class="marke wartet">wartet</span></div>
+                  <div class="platz ok"><span class="rolle">Schaden</span><span class="wer">Ilva<small>Schurkin</small></span><span class="marke ok">bestätigt</span></div>
+                  <div class="platz ok"><span class="rolle">Schaden</span><span class="wer">Torben<small>Jäger</small></span><span class="marke ok">bestätigt</span></div>
+                  <div class="platz ok"><span class="rolle">Schaden</span><span class="wer">Mirelle<small>Magierin</small></span><span class="marke ok">bestätigt</span></div>
+                </div>
+                <div class="knoten">
+                  <header><h4>Gruppe 2</h4><span class="art">5 Plätze</span><span class="stand">3 von 5 besetzt</span></header>
+                  <div class="platz ok"><span class="rolle">Tank</span><span class="wer">Halgrim<small>Paladin</small></span><span class="marke ok">bestätigt</span></div>
+                  <div class="platz ok"><span class="rolle">Heiler</span><span class="wer">Nessa<small>Druidin</small></span><span class="marke ok">bestätigt</span></div>
+                  <div class="platz ok"><span class="rolle">Schaden</span><span class="wer">Rurik<small>Krieger</small></span><span class="marke ok">bestätigt</span></div>
+                  <div class="platz wartet"><span class="rolle">Schaden</span><span class="wer">Corvin<small>Magier, kommt später</small></span><span class="marke wartet">wartet</span></div>
+                  <div class="platz frei"><span class="rolle">Schaden</span><span class="wer">frei</span><span class="marke frei">frei</span></div>
+                </div>
+                <div class="knoten zu"><header><h4>Gruppe 3</h4><span class="art">5 Plätze</span><span class="stand">5 von 5 besetzt</span><button class="knopf schmal" type="button" aria-expanded="false">Aufklappen</button></header></div>
+                <div class="knoten zu"><header><h4>Gruppe 4</h4><span class="art">5 Plätze</span><span class="stand">4 von 5 besetzt</span><button class="knopf schmal" type="button" aria-expanded="false">Aufklappen</button></header></div>
+              </div>
+            </div>
+
+            <!-- Deckung -->
+            <div class="spalte">
+              <h4>Deckung</h4>
+
+              <div class="nur-sc">
+                <div class="bedarf"><div class="kopfzeile"><span>Jägerplätze</span><span class="zahl">2 von 6</span></div><ul class="belegung"><li class="ok"></li><li class="ok"></li><li class="wartet"></li><li></li><li></li><li></li></ul></div>
+                <div class="bedarf"><div class="kopfzeile"><span>Große Schiffe</span><span class="zahl">1 von 2</span></div><ul class="belegung"><li class="ok"></li><li></li></ul></div>
+                <div class="bedarf"><div class="kopfzeile"><span>Bodentrupp</span><span class="zahl">3 von 4</span></div><ul class="belegung"><li class="ok"></li><li class="ok"></li><li class="ok"></li><li></li></ul></div>
+                <div class="bedarf">
+                  <p class="klein leise" style="margin-bottom:0.5rem">Besatzung aller Schiffe und Fahrzeuge: 4 von 7 Plätzen</p>
+                  <div class="hinweis"><span>Die Gladius an Bord der Idris hat keinen Piloten und zählt deshalb nicht.</span></div>
+                </div>
+              </div>
+
+              <div class="nur-wow">
+                <div class="bedarf"><div class="kopfzeile"><span>Tanks</span><span class="zahl">2 von 2</span></div><ul class="belegung"><li class="ok"></li><li class="ok"></li></ul></div>
+                <div class="bedarf"><div class="kopfzeile"><span>Heiler</span><span class="zahl">3 von 4</span></div><ul class="belegung"><li class="ok"></li><li class="ok"></li><li class="ok"></li><li class="wartet"></li></ul></div>
+                <div class="bedarf"><div class="kopfzeile"><span>Schaden</span><span class="zahl">11 von 14</span></div><ul class="belegung"><li class="ok"></li><li class="ok"></li><li class="ok"></li><li class="ok"></li><li class="ok"></li><li class="ok"></li><li class="ok"></li><li class="ok"></li><li class="ok"></li><li class="ok"></li><li class="ok"></li><li class="wartet"></li><li></li><li></li></ul></div>
+                <div class="bedarf">
+                  <div class="hinweis"><span>Ein Heiler fehlt. Bestätige Lysa oder setze jemanden um.</span></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <p class="klein leise bildtext">Drei Bereiche: wer will mit, wer steht wo, was fehlt noch. Auf dem Handy liegen sie als Reiter untereinander. Zuteilen geht per Ziehen, per Antippen (Person, dann Platz) oder per Tastatur.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ───────────── Bewusst weggelassen ───────────── -->
+  <section class="abschnitt">
+    <h2>Was diese Richtung weglässt</h2>
+    <div class="raster">
+      <div class="tafel"><h3>Prozentringe</h3><p>Ein Ring sagt nicht, wovon er der Anteil ist. Felder und „2 von 6" sagen es.</p></div>
+      <div class="tafel"><h3>Versalien und Schreibmaschinenschrift</h3><p>Etiketten stehen in normaler Schreibweise. Das liest sich schneller und wirkt weniger wie ein Cockpit.</p></div>
+      <div class="tafel"><h3>Viele Akzentfarben</h3><p>Eine Spielfarbe für Handlungen, drei Statusfarben für Zustände. Sonst nichts.</p></div>
+    </div>
+  </section>
+
+</div>
+
+<script>
+  // Nur die zwei Umschalter der Studie. Kein Zustand wird gespeichert.
+  document.querySelectorAll("[data-setze]").forEach(function (knopf) {
+    knopf.addEventListener("click", function () {
+      var was = knopf.getAttribute("data-setze");
+      document.documentElement.setAttribute("data-" + was, knopf.getAttribute("data-wert"));
+      knopf.parentElement.querySelectorAll("button").forEach(function (b) {
+        b.setAttribute("aria-pressed", String(b === knopf));
+      });
+    });
+  });
+</script>
+</body>
+</html>

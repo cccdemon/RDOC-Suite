@@ -1,0 +1,223 @@
+// Fleetplanner 2.0 (test instance). Own database, no relation to
+// apps/fleetplanner/prisma. Concept: docs/FR-P1-fleetplanner-2-0.md.
+//
+// One rule drives the model: everything a person can occupy is a Slot.
+// Needs, coverage and crew counts are all computed from slots.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id            String   @id @default(cuid())
+  discordId     String   @unique
+  username      String
+  avatarUrl     String?
+  platformAdmin Boolean  @default(false)
+  // Discord servers the user could activate (id, name), refreshed at login.
+  manageableJson String  @default("[]")
+  createdAt     DateTime @default(now())
+  lastSeenAt    DateTime @default(now())
+
+  sessions    Session[]
+  memberships Membership[]
+  profile     ProfileEntry[]
+  signups     Signup[]
+}
+
+model Session {
+  id        String   @id @default(cuid())
+  tokenHash String   @unique
+  userId    String
+  csrfToken String
+  expiresAt DateTime
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+// One Discord server = one tenant. `id` is the Discord snowflake (string).
+model Guild {
+  id                String   @id
+  name              String
+  ownerUserId       String?
+  eventAdminRoleId  String?
+  eventHelperRoleId String?
+  games             String   @default("sc,wow") // comma separated pack ids
+  active            Boolean  @default(true)
+  createdAt         DateTime @default(now())
+
+  memberships Membership[]
+  events      Event[]
+}
+
+model Membership {
+  id      String @id @default(cuid())
+  guildId String
+  userId  String
+  role    String @default("teilnehmer") // eventadmin | eventhelper | teilnehmer
+
+  guild Guild @relation(fields: [guildId], references: [id], onDelete: Cascade)
+  user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([guildId, userId])
+}
+
+// What a player brings per game: a character (WoW) or a ship (SC).
+model ProfileEntry {
+  id        String   @id @default(cuid())
+  userId    String
+  gameId    String
+  name      String
+  data      Json
+  createdAt DateTime @default(now())
+
+  user    User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  signups Signup[]
+
+  @@index([userId, gameId])
+}
+
+model Event {
+  id          String   @id @default(cuid())
+  guildId     String
+  gameId      String
+  packVersion String
+  title       String
+  description String   @default("")
+  startsAt    DateTime
+  location    String   @default("")
+  visibility  String   @default("server") // server | public
+  status      String   @default("entwurf") // entwurf | offen | geschlossen | laeuft | beendet | abgesagt
+  createdById String
+  createdAt   DateTime @default(now())
+
+  guild       Guild        @relation(fields: [guildId], references: [id], onDelete: Cascade)
+  needs       Need[]
+  nodes       Node[]
+  slots       Slot[]
+  signups     Signup[]
+  assignments Assignment[]
+  audit       AuditLog[]
+
+  @@index([guildId, startsAt])
+}
+
+model Need {
+  id      String  @id @default(cuid())
+  eventId String
+  kind    String // pack need kind
+  typeKey String?
+  label   String
+  count   Int
+  perNode Int?
+  order   Int     @default(0)
+
+  event Event  @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  nodes Node[]
+  slots Slot[]
+}
+
+// Tree element of the lineup (Verband, Staffel, Schiff, Gruppe ...).
+model Node {
+  id                String  @id @default(cuid())
+  eventId           String
+  parentId          String?
+  needId            String?
+  type              String
+  name              String
+  catalogKey        String?
+  klass             String?
+  capacity          Int?
+  status            String  @default("geplant") // geplant | angeboten | bestaetigt
+  offeredBySignupId String?
+  order             Int     @default(0)
+
+  event     Event   @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  parent    Node?   @relation("tree", fields: [parentId], references: [id], onDelete: SetNull)
+  children  Node[]  @relation("tree")
+  need      Need?   @relation(fields: [needId], references: [id], onDelete: SetNull)
+  offeredBy Signup? @relation(fields: [offeredBySignupId], references: [id], onDelete: SetNull)
+  slots     Slot[]
+
+  @@index([eventId])
+}
+
+model Slot {
+  id       String  @id @default(cuid())
+  eventId  String
+  nodeId   String
+  needId   String?
+  kind     String
+  label    String
+  required Boolean @default(false) // the slot that makes its node count (pilot, driver)
+  active   Boolean @default(true)
+  order    Int     @default(0)
+
+  event      Event       @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  node       Node        @relation(fields: [nodeId], references: [id], onDelete: Cascade)
+  need       Need?       @relation(fields: [needId], references: [id], onDelete: SetNull)
+  assignment Assignment?
+
+  @@index([eventId])
+}
+
+// Exactly one per (event, user). Everything else is a property of it.
+model Signup {
+  id             String    @id @default(cuid())
+  eventId        String
+  userId         String
+  status         String    @default("angemeldet") // angemeldet | vorlaeufig | bestaetigt | ersatz | abgelehnt | abgemeldet
+  note           String    @default("")
+  lateMinutes    Int?
+  wishRole       String?
+  wishSlotId     String?
+  profileEntryId String?
+  reason         String?
+  decidedById    String?
+  decidedAt      DateTime?
+  createdAt      DateTime  @default(now())
+
+  event        Event         @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  user         User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  profileEntry ProfileEntry? @relation(fields: [profileEntryId], references: [id], onDelete: SetNull)
+  assignments  Assignment[]
+  offeredNodes Node[]
+
+  @@unique([eventId, userId])
+}
+
+// slotId is unique: one slot, one person. The database enforces it.
+model Assignment {
+  id        String   @id @default(cuid())
+  eventId   String
+  slotId    String   @unique
+  signupId  String
+  confirmed Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  event  Event  @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  slot   Slot   @relation(fields: [slotId], references: [id], onDelete: Cascade)
+  signup Signup @relation(fields: [signupId], references: [id], onDelete: Cascade)
+
+  @@index([signupId])
+}
+
+model AuditLog {
+  id        String   @id @default(cuid())
+  eventId   String
+  actorId   String
+  actorName String
+  actorRole String
+  action    String
+  detail    String   @default("")
+  createdAt DateTime @default(now())
+
+  event Event @relation(fields: [eventId], references: [id], onDelete: Cascade)
+
+  @@index([eventId, createdAt])
+}

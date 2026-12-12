@@ -1,5 +1,58 @@
 # RDOC Suite Merge Log
 
+## Completed - 2026-12-12 (3): Fleetplanner 2.0 als zweite Instanz unter `/fp2-test`
+
+Auftrag des Users: das System aus `docs/FR-P1-fleetplanner-2-0.md` bauen — als **weitere** Instanz
+unter `suite.raumdock.org/fp2-test`, ohne den bestehenden Fleetplanner anzufassen.
+
+**Was geaendert wird.**
+- Neues Workspace `apps/fp2` (`@rdoc-suite/fp2`): ein Fastify-Dienst mit eigenem Prisma-Schema,
+  eigener Postgres-DB (`fp2-db`) und eingebauter React-SPA. Kein Import aus `apps/fleetplanner`,
+  kein Zugriff auf dessen Datenbank.
+- Additiv in geteilter Infra: neuer Service-Block in `docker-compose.prod.yml` (`fp2`, `fp2-db`),
+  neuer `handle_path /fp2-test*` in `deploy/caddy-rdoc/Caddyfile`, neue Env-Variablen `FP2_*`.
+  Bestehende Bloecke bleiben unveraendert.
+- Doku: Konzept-Doc bekommt den Umsetzungsstand, `CLAUDE.md` die neue Workspace-Zeile, beide
+  Changelogs.
+
+**Annahmen fuer die offenen Entscheidungen** (Empfehlungen aus Abschnitt 11, vom User noch nicht
+einzeln bestaetigt): Rechte-Tabelle wie vorgeschlagen; WoW als ein Pack (Retail-Klassen, aus dem
+Gedaechtnis, nicht gegen den aktuellen Patch geprueft); Charaktere von Hand; Anmelden nur im Web;
+ein Server kann beide Spiele. Entschieden sind: Rollen gelten pro Discord, Schiff zaehlt nur mit
+Pilot.
+
+**Nicht Teil dieses Schritts:** Migration alter Operationen, Discord-Events/DMs, Mission-Cover,
+Wiederholungen, Partnerschaften. Deploy erst nach ausdruecklicher Freigabe.
+
+## Completed - 2026-12-12 (2): Optische Designstudie zum Konzept „Fleetplanner 2.0"
+
+Auftrag des Users: dem Konzept eine optische Designstudie hinzufuegen (verstanden als
+„Designstudie", nicht als Feature „Designstudio").
+
+**Was geaendert wird.** Nur Doku: eine eigenstaendige HTML-Datei
+`docs/design/fleetplanner-2-0-designstudie.html` (Tokens, Bausteine, Beispielbildschirme fuer Star
+Citizen und WoW, hell/dunkel, alles mit erfundenen Beispieldaten) und ein Verweis darauf in
+Abschnitt 7 von `docs/FR-P1-fleetplanner-2-0.md`. Kein Code in `apps/`, kein Build, kein Deploy.
+
+**Warum.** Abschnitt 7 beschreibt die Gestaltung nur in Worten. Die Studie macht den Vorschlag
+sichtbar, damit der User die Richtung beurteilen kann, bevor Phase 5 (Design-System) startet. Sie
+ist ein Vorschlag, keine Festlegung.
+
+## Completed - 2026-12-12: Konzept „Fleetplanner 2.0" (Raidplaner, mehrere Spiele) als FR-Doc
+
+Auftrag des Users: ein Konzept fuer Claude Code schreiben, um das System von Grund auf neu zu
+designen — Raidplaner-Prinzip (planen, anmelden, bestaetigen), getrennt nach Spiel (Star Citizen,
+World of Warcraft), Schiff/Besatzung, Schiff-in-Schiff fuer Traeger, Klassen, Ersteller-Kreis mit
+Bearbeiten/Bestaetigen/Ablehnen/Zuordnen.
+
+**Was geaendert wird.** Nur Doku: neues `docs/FR-P1-fleetplanner-2-0.md`, Eintrag in der
+Planungstabelle in `CLAUDE.md`, Zeile in `CHANGELOG.md`. Kein Code, kein Schema, kein Deploy.
+
+**Warum.** Die Fehlersuche vom 2026-12-11 (Anzeige „2 Jaeger 100 %" bei Bedarf 3 Staffeln) hat
+gezeigt, dass Bedarf, Deckung und Besetzung in verschiedenen Einheiten und aus verschiedenen Tabellen
+gerechnet werden. Das Konzept legt ein einheitliches Modell (alles ist ein Slot) fest, bevor weiter
+geflickt wird. Die Prio P1 ist ein Vorschlag, der User hat keine genannt.
+
 ## Completed - 2026-09-14: Deploy `3916c94` — Discord-only Login, Gast-Anmeldeknopf
 
 `git pull` + `up -d --build fleetplanner fleetplanner-web` auf LXC 103. Beide Images bauten gruen —

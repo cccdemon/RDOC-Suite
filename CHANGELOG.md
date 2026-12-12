@@ -7,6 +7,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added - Fleetplanner 2.0 als Testinstanz unter `/fp2-test` (2026-12-12)
+
+Neues, eigenständiges npm-Projekt `fp2/` (nicht im pnpm-Workspace): Raidplaner für Star Citizen und
+World of Warcraft nach `docs/FR-P1-fleetplanner-2-0.md`. Ein Fastify-Prozess mit eigener Postgres-DB
+(`fp2-db`), eingebauter React-SPA und eigenem Session-Cookie. Kern: Event → Knoten → Slot, eine
+Deckungsrechnung (`fp2/src/server/coverage.ts`), Anmeldung mit Status, Rollen pro Discord-Server.
+Game-Packs `sc` (Schiffe, Staffeln, Trupps, Schiff in Schiff) und `wow` (Charaktere, Rollen, Gruppen).
+Additiv in geteilter Infra: Services `fp2`/`fp2-db` in `docker-compose.prod.yml`, Route `/fp2-test`
+in `deploy/caddy-rdoc/Caddyfile`, neue Variable `FP2_DB_PASSWORD`. Der bestehende Fleetplanner ist
+unverändert. Der Spieler-Changelog (`apps/fleetplanner/src/lib/changelog.ts`) bleibt absichtlich
+unberührt: er gehört zum alten System, und die Testinstanz ist dort kein Feature.
+
+### Docs - Konzept „Fleetplanner 2.0" (2026-12-12)
+
+Neues Plan-Dokument `docs/FR-P1-fleetplanner-2-0.md`: Neuentwurf als Raidplaner für mehrere Spiele
+(Star Citizen, World of Warcraft) mit spielneutralem Kern, Game-Packs und neuem Bedienkonzept. Kein
+Code. In die Planungstabelle der `CLAUDE.md` eingetragen. Dazu eine optische Designstudie als
+eigenständige HTML-Datei: `docs/design/fleetplanner-2-0-designstudie.html`.
+
 ### Added - „Jetzt mit Discord anmelden" auf der Operationsseite (2026-09-14)
 
 Ein nicht eingeloggter Besucher sieht auf `/ops/:id` über dem Hero einen auffälligen Banner mit

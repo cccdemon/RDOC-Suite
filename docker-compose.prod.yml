@@ -103,6 +103,54 @@ services:
     ports:
       - "127.0.0.1:3210:80"
 
+  # ── Fleetplanner 2.0 TEST instance (/fp2-test) ────────────────────────────
+  # A second, independent planner next to the live one: own image, own
+  # database, own session cookie. It imports nothing from apps/fleetplanner and
+  # never touches fleetplanner-db. Concept: docs/FR-P1-fleetplanner-2-0.md.
+  # FP2_DB_PASSWORD must be set in .env; without it only fp2-db fails to start.
+  fp2-db:
+    image: postgres:16-alpine
+    container_name: rdoc-suite-fp2-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: "fp2"
+      POSTGRES_PASSWORD: "${FP2_DB_PASSWORD}"
+      POSTGRES_DB: "fp2"
+    volumes:
+      - fp2_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U fp2 -d fp2"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  fp2:
+    build:
+      context: ./fp2
+      args:
+        # Public prefix with trailing slash; Caddy strips it (handle_path).
+        FP2_BASE: "/fp2-test/"
+    image: rdoc-suite-fp2:latest
+    container_name: rdoc-suite-fp2
+    restart: unless-stopped
+    # Reads the Discord app credentials and SUPERADMIN_DISCORD_ID from the
+    # shared .env. Everything instance-specific is set explicitly below.
+    env_file: .env
+    environment:
+      NODE_ENV: "production"
+      HOST: "0.0.0.0"
+      FP2_PORT: "3220"
+      DATABASE_URL: "postgresql://fp2:${FP2_DB_PASSWORD}@fp2-db:5432/fp2?schema=public"
+      FP2_PUBLIC_URL: "${FLEETPLANNER_PUBLIC_URL:-https://suite.raumdock.org}"
+      FP2_BASE_PATH: "/fp2-test"
+      # The passwordless test login must stay off here; the app refuses to boot otherwise.
+      FP2_DEV_LOGIN: "0"
+    ports:
+      - "127.0.0.1:3220:3220"
+    depends_on:
+      fp2-db:
+        condition: service_healthy
+
   error-page:
     build:
       context: .
@@ -228,6 +276,7 @@ volumes:
   fleetplanner_pgdata:
   fleetplanner_shipimg:
   fleetplanner_docs:
+  fp2_pgdata:
   grafana_data:
   mission_cover_data:
   monitoring_data:
