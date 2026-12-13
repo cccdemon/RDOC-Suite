@@ -206,24 +206,32 @@ export function EventPage() {
       )}
 
       <header className="band">
-        <div className="spiel">{pack.name}, {view.event.guildName}</div>
-        <h1>{view.event.title}</h1>
-        <dl className="eckdaten">
-          <dt>Wann</dt><dd>{formatWhen(view.event.startsAt)}</dd>
-          {view.event.location && (<><dt>Wo</dt><dd>{view.event.location}</dd></>)}
-          {view.event.createdBy && (<><dt>Leitung</dt><dd>{view.event.createdBy}</dd></>)}
-          <dt>Stand</dt><dd>{EVENT_STATUS_LABEL[view.event.status] ?? view.event.status}</dd>
-          {view.total.soll > 0 && (<><dt>Besetzt</dt><dd>{view.total.besetzt} von {view.total.soll} Plätzen</dd></>)}
-        </dl>
+        <div className="band-text">
+          <div className="spiel">{pack.name}, {view.event.guildName}</div>
+          <h1>{view.event.title}</h1>
+          <dl className="eckdaten">
+            <div><dt>Wann</dt><dd>{formatWhen(view.event.startsAt)}</dd></div>
+            {view.event.location && <div><dt>Wo</dt><dd>{view.event.location}</dd></div>}
+            {view.event.createdBy && <div><dt>Leitung</dt><dd>{view.event.createdBy}</dd></div>}
+            <div><dt>Stand</dt><dd>{EVENT_STATUS_LABEL[view.event.status] ?? view.event.status}</dd></div>
+          </dl>
+        </div>
+        {view.total.soll > 0 && (
+          <div className="band-zahl">
+            <p><strong>{view.total.besetzt}</strong> von {view.total.soll} Plätzen besetzt</p>
+            <Belegung c={view.total} />
+          </div>
+        )}
       </header>
 
-      {showForm ? (
-        <SignupForm view={view} pack={pack} onSubmit={submitSignup} onCancel={() => setShowForm(false)} />
-      ) : (
-        <MyStatus view={view} onSignup={() => setShowForm(true)} onWithdraw={() => void run("DELETE", `${base}/signup`)} />
-      )}
-
-      {view.event.description && <section className="tafel"><p className="beschreibung">{view.event.description}</p></section>}
+      <div className="kopf-raster">
+        {showForm ? (
+          <SignupForm view={view} pack={pack} onSubmit={submitSignup} onCancel={() => setShowForm(false)} />
+        ) : (
+          <MyStatus view={view} onSignup={() => setShowForm(true)} onWithdraw={() => void run("DELETE", `${base}/signup`)} />
+        )}
+        {view.event.description && <section className="tafel"><h3>Worum es geht</h3><p className="beschreibung">{view.event.description}</p></section>}
+      </div>
 
       {view.canOrganize ? (
         <>
@@ -233,7 +241,6 @@ export function EventPage() {
               <span className="klein leise">Du bist hier {ROLE_LABEL[view.role] ?? view.role}.</span>
             </div>
             {view.canAdmin ? <StatusControl view={view} run={run} /> : <p>Stand: <strong>{EVENT_STATUS_LABEL[view.event.status]}</strong></p>}
-            {view.total.soll > 0 && <Belegung c={view.total} />}
           </section>
           <div className="reiter" role="tablist" aria-label="Bereich">
             {(["anmeldungen", "aufstellung", "deckung"] as const).map((t) => (

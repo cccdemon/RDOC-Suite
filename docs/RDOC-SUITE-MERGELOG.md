@@ -1,5 +1,20 @@
 # RDOC Suite Merge Log
 
+## Completed - 2026-12-13: fp2 — Layout nutzt die Breite, Gestaltung ausgebaut
+
+Lokal in Docker geprueft: Build gruen, Smoke 62/62, Browserlaeufe bei 1920, 1366 (dunkel) und 390px
+ohne Konsolenfehler, Screenshots gesichtet. Nebenbei: Raid mit einer Wurzel verteilt seine Gruppen
+auf Spalten (`.kinder`), Event-Kopf im dunklen Design als getoente Flaeche statt Vollton.
+
+Rueckmeldung des Users nach dem ersten echten Login: gefaellt, aber Layout zu schmal, Platz nicht
+genutzt, Styling fehlt noch. Nur `fp2/src/web` (CSS + wenig Markup), keine API- oder Schema-Aenderung.
+
+- Seitenbreite von 1280px auf bis zu 1840px; Event-Seite mit festen Seitenspalten (Anmeldungen,
+  Deckung, beide mitlaufend) und mehrspaltiger Aufstellung; Eventliste als Kartenraster; Planen in
+  zwei Spalten.
+- Gestaltung: dunkle Kopfleiste mit Signet, Event-Kopf mit grosser Belegungszahl, Karten mit Tiefe,
+  Status als Plaketten, Hover-/Fokus-Zustaende, Datumsblock in der Eventliste.
+
 ## Completed - 2026-12-12 (5): fp2 — Organisator traegt Personen ein, Vorlagen speichern
 
 Commit `112d9af`. Deploy am selben Tag ueber Proxmox-Host → LXC 103: `git pull` (`25939c1`),

@@ -53,7 +53,7 @@ function Row({ s, p, canPlace }: { s: SignupDto; p: Props; canPlace: boolean }) 
       onDragStart={canPlace ? (e) => { e.dataTransfer.setData(DRAG_TYPE, s.id); e.dataTransfer.effectAllowed = "move"; } : undefined}
     >
       <div className="oben">
-        <strong>{s.username}</strong>
+        <strong className="name"><span className="kopf" aria-hidden="true">{s.username.slice(0, 1).toUpperCase()}</span>{s.username}</strong>
         {statusMark(s.status)}
       </div>
       <p className="angebot">{describe(s, p.view, p.pack)}</p>

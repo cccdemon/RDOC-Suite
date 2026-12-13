@@ -30,7 +30,8 @@ function Shell() {
     <>
       <header className="leiste">
         <Link to="/" className="marke-produkt">
-          Fleetplanner 2.0 <span className="leise klein">Testinstanz</span>
+          <span className="signet" aria-hidden="true"><i /><i /><i /></span>
+          Fleetplanner 2.0 <span className="zusatz">Testinstanz</span>
         </Link>
         <nav aria-label="Hauptnavigation">
           <NavLink to="/" end>Events</NavLink>
@@ -41,7 +42,7 @@ function Shell() {
           <button type="button" className="knopf schmal" onClick={toggleTheme}>Hell / Dunkel</button>
           {session.user ? (
             <>
-              <span className="klein">{session.user.username}</span>
+              <span className="nutzer"><span className="kopf" aria-hidden="true">{session.user.username.slice(0, 1).toUpperCase()}</span>{session.user.username}</span>
               <button
                 type="button"
                 className="knopf schmal"

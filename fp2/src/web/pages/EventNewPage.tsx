@@ -88,6 +88,8 @@ export function EventNewPage() {
     <div data-game={game} className="stapel">
       <h1>Event planen</h1>
       <form className="stapel" onSubmit={(e) => { e.preventDefault(); submit(); }}>
+        <div className="planraster">
+        <div className="stapel">
         <section className="tafel">
           <h2>Spiel und Vorlage</h2>
           <div className="formular">
@@ -151,6 +153,7 @@ export function EventNewPage() {
             </fieldset>
           </div>
         </section>
+        </div>
 
         <section className="tafel">
           <h2>Bedarf</h2>
@@ -158,6 +161,7 @@ export function EventNewPage() {
           {pack && needs.length > 0 && <p><strong>Zusammen:</strong> {needs.map((n) => placesText(pack, n)).join("; ")}.</p>}
           {pack && <p className="klein leise">{pack.dataNote}</p>}
         </section>
+        </div>
 
         {error && <p className="fehler" role="alert">{error}</p>}
         <div className="reihe">

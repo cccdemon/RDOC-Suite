@@ -56,10 +56,14 @@ export function EventsPage() {
           </p>
         </div>
       )}
-      <div>
+      <div className="eventliste">
         {shown.map((e) => (
           <Link key={e.id} to={`/events/${e.id}`} className="eventzeile" data-game={e.gameId}>
-            <div>
+            <div className="datum" aria-hidden="true">
+              <span className="tag">{new Date(e.startsAt).getDate()}</span>
+              <span className="monat">{new Intl.DateTimeFormat("de-DE", { month: "short" }).format(new Date(e.startsAt))}</span>
+            </div>
+            <div className="inhalt">
               <h3>{e.title}</h3>
               <p>{formatWhen(e.startsAt)}{e.location ? `, ${e.location}` : ""}</p>
               <p className="klein leise">{packName(e.gameId)}, {e.guildName}. {EVENT_STATUS_LABEL[e.status] ?? e.status}.</p>

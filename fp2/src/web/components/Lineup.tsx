@@ -85,7 +85,7 @@ function NodeCard({ node, s }: { node: NodeDto; s: Shared }) {
   );
 
   return (
-    <article className={`knoten${node.status === "angeboten" ? " angeboten" : ""}`}>
+    <article className={`knoten${node.status === "angeboten" ? " angeboten" : ""}${node.erfuellt === true ? " bereit" : ""}`}>
       <header>
         <h4>{node.name}</h4>
         <span className="art">{node.typeLabel}</span>
@@ -99,9 +99,9 @@ function NodeCard({ node, s }: { node: NodeDto; s: Shared }) {
           <p>An Bord: {node.name}</p>
           {inner}
         </div>
-      ) : (
-        inner
-      )}
+      ) : children.length > 0 || missing > 0 ? (
+        <div className="kinder">{inner}</div>
+      ) : null}
       {s.organize && <NodeTools node={node} slots={slots} s={s} />}
     </article>
   );
@@ -241,7 +241,7 @@ export function Lineup(s: Shared) {
     return <p className="leise">{s.organize ? "Noch keine Aufstellung. Lege einen Bedarf an oder füge unten ein Element hinzu." : "Die Aufstellung ist noch leer."}</p>;
   }
   return (
-    <div>
+    <div className="aufstellung">
       {roots.map((n) => (
         <NodeCard key={n.id} node={n} s={s} />
       ))}
