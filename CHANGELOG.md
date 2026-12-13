@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed - fp2: nur Star Citizen, RDOC-Markenhandbuch, einfachere Wege (2026-12-13)
+
+Nur Testinstanz `fp2/`. **Entfernt:** Game-Pack World of Warcraft (wird gesondert gebaut); Spielauswahl
+verschwindet, solange es ein Spiel gibt. **Design** nach RDOC-Markenhandbuch v2.3: Tokens beider
+Modi, Michroma/IBM Plex Sans/IBM Plex Mono als Dateien, primäres Lockup, Copper nur für die eine
+Hauptaktion, Patina für Struktur, keine Schatten oder Verläufe, Attribution im Seitenfuß. Der
+Styling-Durchgang vom selben Tag ist damit ersetzt. **Einfacher:** „Ich bin dabei" meldet mit einem
+Klick an; Anmeldeformular mit drei Wahlkarten; `POST /api/events` nimmt `open` und öffnet die
+Anmeldung gleich; `POST /api/events/:id/signups/confirm-all`; gefüllte Vorlage als Vorgabe;
+Navigation „Meine Schiffe" statt „Profil".
+
 ### Changed - fp2: Layout und Gestaltung (2026-12-13)
 
 Nur Testinstanz `fp2/src/web`, keine API-Änderung. Seitenbreite bis 1840px statt 1280px. Event-Seite:

@@ -31,12 +31,14 @@ export function EventsPage() {
       <div className="kopfzeile-seite">
         <h1>Events</h1>
         <div className="reihe">
-          <select aria-label="Spiel" value={game} onChange={(e) => setGame(e.target.value)}>
-            <option value="">Alle Spiele</option>
-            {(session?.packs ?? []).map((p) => (
-              <option key={p.id} value={p.id}>{p.name}</option>
-            ))}
-          </select>
+          {(session?.packs.length ?? 0) > 1 && (
+            <select aria-label="Spiel" value={game} onChange={(e) => setGame(e.target.value)}>
+              <option value="">Alle Spiele</option>
+              {(session?.packs ?? []).map((p) => (
+                <option key={p.id} value={p.id}>{p.name}</option>
+              ))}
+            </select>
+          )}
           {canPlan && <Link className="knopf haupt" to="/events/neu">Event planen</Link>}
         </div>
       </div>

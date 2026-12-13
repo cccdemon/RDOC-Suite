@@ -458,10 +458,11 @@ bestehenden Fleetplanner anzufassen. Code in [`fp2/`](../fp2/), eigenes npm-Proj
 | Eine Deckungsrechnung, „x von y", Schiff zählt nur mit Pilot | gebaut, 19 Unit-Tests |
 | Rollen: Plattformadmin, Eventadmin, Eventhelferadmin, Teilnehmer, Gast | gebaut, serverseitig geprüft |
 | Game-Pack Star Citizen inkl. Schiff in Schiff, Staffeln, Trupps | gebaut |
-| Game-Pack World of Warcraft: Charaktere, Rollen, Gruppen zu fünf | gebaut |
+| Game-Pack World of Warcraft | **herausgenommen 2026-12-13** — wird gesondert gebaut. Der Kern bleibt spielneutral; ein Pack hängt sich über `fp2/src/server/packs/index.ts` ein. |
 | Planen (Vorlage, Eckdaten, Bedarf), Anmelden, Bestätigen, Ersatzbank, Ablehnen, Zuteilen | gebaut |
 | Zuteilen per Ziehen, per Antippen und Vorschlag „Freie Plätze verteilen" | gebaut |
-| Design-System nach der Designstudie, hell/dunkel, Handy | gebaut |
+| Design nach **RDOC-Markenhandbuch v2.3** (`RDOC-Brandkit/brandkit/rdoc/BrandGuide.md`): Tokens, Michroma + IBM Plex, Lockup, Copper nur für die eine Hauptaktion, Patina für Struktur, kein Schatten/Verlauf; hell/dunkel, Handy | gebaut 2026-12-13. Die Designstudie in `docs/design/` ist damit überholt. |
+| Einfache Wege: Anmelden mit einem Klick, Anlegen öffnet die Anmeldung gleich, „Alle bestätigen" | gebaut 2026-12-13 |
 | Audit-Log pro Event | gebaut |
 | Discord-Login, Server aktivieren, Rollen aus Discord-Rollen | gebaut, **gegen echtes Discord noch nicht getestet** |
 | Discord-Events, DMs, „Interessiert" → Anmeldung, Ankündigungen | offen |
@@ -485,6 +486,6 @@ Abweichungen vom Konzept, bewusst:
   ein WoW-Pack mit Retail-Klassen aus dem Gedächtnis (E2), Charaktere von Hand (E6), Anmelden nur im
   Web (E7), ein Server kann beide Spiele (E8). Alles in den Packs bzw. `auth.ts` änderbar.
 
-Geprüft: Unit-Tests im Image, `fp2/scripts/smoke.mjs` (62 Prüfungen über beide Spiele inklusive
+Geprüft: Unit-Tests im Image, `fp2/scripts/smoke.mjs` (58 Prüfungen inklusive
 Rechte und CSRF) gegen die lokale Instanz, dazu ein Durchlauf der Oberfläche in einem echten Browser
 (Desktop und Handy-Breite) ohne Konsolenfehler.

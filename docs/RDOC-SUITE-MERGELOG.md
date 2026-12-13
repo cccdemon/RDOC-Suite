@@ -1,5 +1,31 @@
 # RDOC Suite Merge Log
 
+## Completed - 2026-12-13 (2): fp2 — nur Star Citizen, RDOC-Designguide, einfachere Wege
+
+Lokal in Docker geprueft: Build gruen, 16 Unit-Tests (3 WoW-Tests entfallen), Smoke 58/58 (WoW-
+Abschnitt raus, neu: anlegen-und-oeffnen, alle bestaetigen, Spiel ohne Pack abgelehnt), Browserlauf
+Ersteller + zwei Teilnehmer (Desktop, 390px, hell und dunkel) ohne Konsolenfehler; alle vier
+Schriftschnitte geladen; auf der Event-Seite der Leitung genau ein Copper-Element.
+
+Auftrag des Users: „nimm den WoW Part mal raus, das bauen wir gesondert". Entfernt wird das Game-Pack
+`wow` (Datei, Registrierung, Tests, Smoke-Abschnitt, Farbtokens, Default `Guild.games`). Der
+spielneutrale Kern bleibt, wie er ist — ein spaeteres Pack haengt sich wieder ueber
+`packs/index.ts` ein. Auswahlfelder fuer das Spiel verschwinden, solange es nur eines gibt.
+Auf Prod liegt ein WoW-Testevent: es wird **nicht** geloescht, nur nicht mehr angezeigt.
+
+Nachtrag im selben Schritt (User, waehrend der Arbeit): „Es geht nur um Star Citizen — fuer den
+Benutzer so einfach wie moeglich, fuer den Ersteller so einfach wie moeglich. Das Design muss dem
+RDOC Designguide folgen."
+- **Designguide:** `RDOC-Brandkit/brandkit/rdoc/BrandGuide.md` v2.3. Tokens (Space, Graphite, Steel,
+  Off White, Copper, Patina, funktionale Farben, heller Modus), Michroma + IBM Plex Sans/Mono als
+  Dateien aus dem Brandkit kopiert, primaeres Lockup im Kopf mit „FLEETPLANNER" nur als Schrift
+  (§14), Copper genau fuer die eine Hauptaktion pro Ansicht, Patina fuer Struktur, kein Schatten und
+  kein Verlauf (§8), Fokusring 2px. Der Styling-Durchgang vom selben Tag (Schatten, Verlauf, eigenes
+  Signet) verstiess dagegen und wird ersetzt. Attribution nach `BRANDING.md` im Seitenfuss.
+- **Einfacher:** Anmelden mit einem Klick („Dabei, teilt mich ein"), Anmeldeformular mit drei
+  Wahlkarten statt Formularfeldern, Event anlegen oeffnet die Anmeldung gleich mit (Entwurf bleibt
+  als Zweitweg), „Alle bestaetigen" fuer wartende Anmeldungen, gefuellte Vorlage als Vorgabe.
+
 ## Completed - 2026-12-13: fp2 — Layout nutzt die Breite, Gestaltung ausgebaut
 
 Commit `4619f6f`, am selben Tag ueber Proxmox-Host → LXC 103 ausgerollt (`up -d --build fp2`).

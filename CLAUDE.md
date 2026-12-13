@@ -279,16 +279,24 @@ Autoritative Env-Referenz: das Zod-Schema in [apps/fleetplanner/src/config/env.t
 ### Fleetplanner 2.0 Testinstanz (`fp2/`, `/fp2-test`)
 
 Zweite, unabhängige Instanz nach [docs/FR-P1-fleetplanner-2-0.md](docs/FR-P1-fleetplanner-2-0.md):
-Raidplaner für mehrere Spiele (Star Citizen, World of Warcraft). **Sie teilt mit dem bestehenden
+Raidplaner, derzeit **nur Star Citizen** (das WoW-Pack wurde 2026-12-13 herausgenommen und wird
+gesondert gebaut; der Kern bleibt spielneutral). **Sie teilt mit dem bestehenden
 Fleetplanner nichts außer der Discord-App und dem Caddy** — kein Import aus `apps/fleetplanner`,
 eigene Postgres-DB (`fp2-db`), eigener Session-Cookie (`fp2_sid`, Pfad `/fp2-test`).
 
 - **Aufbau:** ein Fastify-Prozess liefert API und gebaute React-SPA. `fp2/src/server` (Kern,
-  Routen), `fp2/src/server/packs` (Game-Packs `sc`, `wow`: Daten + reine Funktionen),
+  Routen), `fp2/src/server/packs` (Game-Pack `sc`: Daten + reine Funktionen),
   `fp2/src/shared/types.ts` (DTOs für beide Seiten), `fp2/src/web` (SPA), `fp2/prisma`.
 - **Eine Regel:** alles, was ein Mensch besetzt, ist ein Slot. Die Deckungsrechnung steht **nur** in
   [fp2/src/server/coverage.ts](fp2/src/server/coverage.ts); die SPA rechnet nie selbst. Ein Schiff
   zählt erst mit bestätigtem Piloten.
+- **Design = RDOC-Markenhandbuch** (`RDOC-Brandkit/brandkit/rdoc/BrandGuide.md`, Regeln als
+  Kommentar oben in [fp2/src/web/styles.css](fp2/src/web/styles.css)): Copper genau für die eine
+  Hauptaktion pro Ansicht (`.knopf.haupt`), Patina für Struktur, Zustand = funktionale Farbe plus
+  Wort, kein Schatten/Verlauf, Michroma nur in 400. Schriften und Lockup sind aus dem Brandkit
+  kopiert, nie nachgebaut.
+- **So einfach wie möglich** für Teilnehmer und Ersteller: ein Klick zum Anmelden, Anlegen öffnet
+  die Anmeldung, Seltenes liegt hinter „Mehr"-Klappen. Neue Felder müssen sich daran messen.
 - **Rollen:** Plattformadmin (global), pro Discord Eventadmin / Eventhelferadmin / Teilnehmer, dazu
   Gast. Jede Prüfung nimmt das Paar (Person, Server des Events) — `roleFor()` in `auth.ts`.
 - **Schema:** `prisma db push` beim Container-Start, **keine** Migrations-Historie (Testinstanz).

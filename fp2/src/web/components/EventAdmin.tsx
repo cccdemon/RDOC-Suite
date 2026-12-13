@@ -13,7 +13,7 @@ function toLocalInput(iso: string): string {
 }
 
 /** Status switch: one obvious next step, the rest in a list. */
-export function StatusControl({ view, run }: { view: EventView; run: Run }) {
+export function StatusControl({ view, run, primary = true }: { view: EventView; run: Run; primary?: boolean }) {
   const base = `/api/events/${view.event.id}`;
   const next: Record<string, { status: string; label: string } | undefined> = {
     entwurf: { status: "offen", label: "Anmeldung öffnen" },
@@ -26,7 +26,7 @@ export function StatusControl({ view, run }: { view: EventView; run: Run }) {
     <div className="reihe">
       <span>Stand: <strong>{EVENT_STATUS_LABEL[view.event.status] ?? view.event.status}</strong></span>
       {step && (
-        <button type="button" className="knopf haupt" onClick={() => void run("PATCH", base, { status: step.status })}>{step.label}</button>
+        <button type="button" className={`knopf${primary ? " haupt" : ""}`} onClick={() => void run("PATCH", base, { status: step.status })}>{step.label}</button>
       )}
       <select aria-label="Stand ändern" value="" onChange={(e) => { if (e.target.value) void run("PATCH", base, { status: e.target.value }); }}>
         <option value="">Anderen Stand setzen</option>

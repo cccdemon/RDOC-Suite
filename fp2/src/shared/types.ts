@@ -57,7 +57,7 @@ export type ProfileField =
   | { key: string; label: string; type: "text"; required: boolean }
   | { key: string; label: string; type: "number"; required: boolean }
   | { key: string; label: string; type: "select"; required: boolean; options: Array<{ key: string; label: string }> }
-  /** Options depend on the value of another field (WoW: spec depends on class). */
+  /** Options depend on the value of another field (e.g. a specialization depends on the class). */
   | {
       key: string;
       label: string;
@@ -85,7 +85,7 @@ export type PackPublic = {
     offerLabel: string;
     /** Players pick a role for the evening (slot kinds). */
     roleChoice: string[];
-    /** A profile entry is mandatory to sign up (WoW: a character). */
+    /** A profile entry is mandatory to sign up (a game where players bring a character). */
     profileRequired: boolean;
     /** Players may ask for one specific free slot. */
     wishSlot: boolean;

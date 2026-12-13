@@ -47,7 +47,7 @@ model Guild {
   ownerUserId       String?
   eventAdminRoleId  String?
   eventHelperRoleId String?
-  games             String   @default("sc,wow") // comma separated pack ids
+  games             String   @default("sc") // comma separated pack ids
   active            Boolean  @default(true)
   createdAt         DateTime @default(now())
 
@@ -68,7 +68,7 @@ model Membership {
   @@unique([guildId, userId])
 }
 
-// What a player brings per game: a character (WoW) or a ship (SC).
+// What a player brings per game, e.g. a ship (SC). The pack defines the fields.
 model ProfileEntry {
   id        String   @id @default(cuid())
   userId    String

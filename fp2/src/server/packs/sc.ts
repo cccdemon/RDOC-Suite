@@ -148,7 +148,6 @@ export const scPack: GamePack = {
       },
     ],
     presets: [
-      { key: "leer", label: "Leer anfangen", needs: [] },
       {
         key: "geleit",
         label: "Geleitschutz",
@@ -168,6 +167,7 @@ export const scPack: GamePack = {
         ],
       },
       { key: "boden", label: "Bodeneinsatz", needs: [{ kind: "schiff", typeKey: "transport", count: 1 }, { kind: "trupp", count: 2, perNode: 4 }] },
+      { key: "leer", label: "Leer anfangen", needs: [] },
     ],
     catalog: SHIPS.map((s) => ({ key: s.key, name: s.name, klass: s.klass, klassLabel: KLASS_LABEL[s.klass], seats: seatsFor(s).length })),
     klasses: Object.entries(KLASS_LABEL).map(([key, label]) => ({ key, label })),

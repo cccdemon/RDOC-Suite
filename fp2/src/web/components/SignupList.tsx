@@ -61,7 +61,7 @@ function Row({ s, p, canPlace }: { s: SignupDto; p: Props; canPlace: boolean }) 
       {s.reason && <p className="angebot">Grund: {s.reason}</p>}
       <div className="reihe">
         {s.status !== "bestaetigt" && s.status !== "abgemeldet" && (
-          <button type="button" className="knopf schmal haupt" onClick={() => decide("bestaetigt")}>Bestätigen</button>
+          <button type="button" className="knopf schmal ja" onClick={() => decide("bestaetigt")}>Bestätigen</button>
         )}
         {canPlace && (
           <button type="button" className={`knopf schmal${active ? " aktiv" : ""}`} aria-pressed={active} onClick={() => p.setPlacing(active ? null : { signupId: s.id, username: s.username })}>
@@ -90,8 +90,14 @@ export function SignupList(p: Props) {
     { title: "Abgelehnt oder abgemeldet", rows: all.filter((s) => s.status === "abgelehnt" || s.status === "abgemeldet"), canPlace: false },
   ];
   if (all.length === 0) return <p className="leise">Noch hat sich niemand angemeldet. Öffne die Anmeldung und teile den Link zum Event.</p>;
+  const waiting = groups[0]!.rows.length;
   return (
     <div>
+      {waiting > 1 && (
+        <button type="button" className="knopf ja voll" onClick={() => void p.run("POST", `/api/events/${p.view.event.id}/signups/confirm-all`)}>
+          Alle {waiting} bestätigen
+        </button>
+      )}
       {groups.filter((g) => g.rows.length > 0).map((g) => (
         <section key={g.title}>
           <p className="gruppe-titel">{g.title} ({g.rows.length})</p>

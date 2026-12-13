@@ -32,6 +32,7 @@ function Settings({ guildId }: { guildId: string }) {
   return (
     <div className="stapel">
       {error && <p className="fehler" role="alert">{error}</p>}
+      {(session?.packs.length ?? 0) > 1 && (
       <fieldset>
         <legend>Spiele auf diesem Server</legend>
         {(session?.packs ?? []).map((p) => (
@@ -49,6 +50,7 @@ function Settings({ guildId }: { guildId: string }) {
           </label>
         ))}
       </fieldset>
+      )}
 
       <fieldset>
         <legend>Rollen aus Discord</legend>

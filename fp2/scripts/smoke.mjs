@@ -41,7 +41,7 @@ function client() {
 const need = (view, kind) => view.needs.find((n) => n.kind === kind)?.coverage;
 const start = new Date(Date.now() + 3 * 24 * 3600 * 1000).toISOString();
 
-// ── Star Citizen ────────────────────────────────────────────────────
+// ── Star Citizen (the only pack) ────────────────────────────────────────────────────
 const admin = client();
 const adminSession = await admin.login("Maro", "eventadmin");
 check("admin logged in as eventadmin", adminSession.memberships[0]?.role === "eventadmin");
@@ -198,39 +198,24 @@ check("guest reads a public event without names", r.status === 200 && r.json.sig
 r = await guest.call("PUT", `${ev}/signup`, { status: "angemeldet" });
 check("guest cannot sign up", r.status === 401, String(r.status));
 
-// ── World of Warcraft ───────────────────────────────────────────────
-r = await admin.call("POST", "/api/events", {
-  guildId, gameId: "wow", title: "Raidabend", description: "", startsAt: start, location: "Raideingang", visibility: "server",
-  needs: [{ kind: "tank", count: 2 }, { kind: "heiler", count: 4 }, { kind: "schaden", count: 14 }],
-});
-const raid = `/api/events/${r.json.id}`;
-r = await admin.call("PATCH", raid, { status: "offen" });
-check("raid: 20 places in 4 groups", r.json.total.soll === 20 && r.json.nodes.filter((n) => n.type === "gruppe").length === 4 && r.json.slots.length === 20, `${r.json.total.soll}/${r.json.nodes.length}/${r.json.slots.length}`);
+// Create and open in one step, confirm everyone at once.
+r = await admin.call("POST", "/api/events", { guildId, gameId: "sc", title: "Sofort offen", description: "", startsAt: start, location: "", visibility: "server", open: true, needs: [{ kind: "trupp", count: 1, perNode: 4 }] });
+const quick = `/api/events/${r.json.id}`;
+r = await tibb.call("PUT", `${quick}/signup`, { status: "angemeldet" });
+check("an event created as open takes signups at once", r.status === 200 && r.json.event.status === "offen", JSON.stringify(r.json?.error ?? r.json?.event?.status));
+await nox.call("PUT", `${quick}/signup`, { status: "vorlaeufig", offer: { catalogKey: "arrow", selfPilot: true } });
+r = await tibb.call("POST", `${quick}/signups/confirm-all`);
+check("participant cannot confirm all", r.status === 403, String(r.status));
+r = await helper.call("POST", `${quick}/signups/confirm-all`);
+check("confirm all: both confirmed, offered ship confirmed", r.status === 200 && r.json.signups.every((s) => s.status === "bestaetigt") && r.json.nodes.find((n) => n.name === "Arrow")?.status === "bestaetigt", JSON.stringify(r.json?.signups?.map((s) => s.status)));
 
-const lysa = client();
-await lysa.login("Lysa", "teilnehmer");
-r = await lysa.call("PUT", `${raid}/signup`, { status: "angemeldet", wishRole: "heiler" });
-check("raid signup needs a character", r.status === 400, String(r.status));
-r = await lysa.call("POST", "/api/profile", { gameId: "wow", name: "Lysa", data: { klass: "magier", spec: "schutz" } });
-check("invalid class/spec pair is refused", r.status === 400, String(r.status));
-r = await lysa.call("POST", "/api/profile", { gameId: "wow", name: "Lysa", data: { klass: "priester", spec: "heilig", realm: "Testrealm" } });
-check("character saved", r.status === 200 && r.json.detail === "Priester, Heilig", JSON.stringify(r.json));
-const charId = r.json.id;
-r = await lysa.call("PUT", `${raid}/signup`, { status: "angemeldet", wishRole: "heiler", profileEntryId: charId });
-check("Lysa signs up as healer", r.status === 200 && r.json.mySignup.profileName === "Lysa");
-const lysaSignup = r.json.mySignup.id;
-r = await helper.call("POST", `${raid}/signups/${lysaSignup}/decision`, { decision: "ersatz" });
-check("bench", r.json.signups.find((s) => s.id === lysaSignup).status === "ersatz");
-r = await helper.call("POST", `${raid}/signups/${lysaSignup}/decision`, { decision: "bestaetigt" });
-r = await helper.call("POST", `${raid}/autofill`, { apply: true });
-check("healer need: 1 of 4", need(r.json, "heiler")?.besetzt === 1 && need(r.json, "heiler")?.offen === 3, JSON.stringify(need(r.json, "heiler")));
-r = await helper.call("POST", `${raid}/signups/${lysaSignup}/decision`, { decision: "abgelehnt", reason: "Raid ist voll" });
-check("reject frees the place and keeps the reason", need(r.json, "heiler")?.besetzt === 0 && r.json.signups.find((s) => s.id === lysaSignup).reason === "Raid ist voll");
-r = await admin.call("DELETE", `${raid}/needs/${r.json.needs.find((n) => n.kind === "schaden").id}`);
-check("removing a need removes its empty places", r.json.total.soll === 6 && r.json.slots.length === 6, `${r.json.total.soll}/${r.json.slots.length}`);
+// A game without a pack cannot be planned (World of Warcraft was taken out).
+r = await admin.call("POST", "/api/events", { guildId, gameId: "wow", title: "Raidabend", description: "", startsAt: start, location: "", visibility: "server", needs: [] });
+check("an event for a game without a pack is refused", r.status === 400, String(r.status));
+check("session offers exactly one game", adminSession.packs.length === 1 && adminSession.packs[0].id === "sc", JSON.stringify(adminSession.packs));
 
 r = await admin.call("GET", "/api/events");
-check("event list shows both events with coverage", r.json.length >= 2 && r.json.every((e) => typeof e.total.soll === "number"));
+check("event list shows the events with coverage", r.json.length >= 2 && r.json.every((e) => typeof e.total.soll === "number"));
 r = await admin.call("GET", `${ev}/audit`);
 check("audit log has entries with role", r.json.length > 5 && r.json.some((a) => a.actorRole === "eventhelper"));
 

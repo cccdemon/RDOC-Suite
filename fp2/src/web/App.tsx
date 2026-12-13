@@ -2,6 +2,8 @@ import { useState } from "react";
 import { Link, NavLink, Route, Routes, useLocation } from "react-router-dom";
 import { api, discordLoginUrl, message } from "./api";
 import { SessionProvider, useSession } from "./state";
+import logoDark from "./brand/rdoc_logo_horizontal_dark.svg";
+import logoLight from "./brand/rdoc_logo_horizontal_light.svg";
 import { EventsPage } from "./pages/EventsPage";
 import { EventNewPage } from "./pages/EventNewPage";
 import { EventPage } from "./pages/EventPage";
@@ -29,13 +31,15 @@ function Shell() {
   return (
     <>
       <header className="leiste">
-        <Link to="/" className="marke-produkt">
-          <span className="signet" aria-hidden="true"><i /><i /><i /></span>
-          Fleetplanner 2.0 <span className="zusatz">Testinstanz</span>
+        {/* Brand guide §2 and §14: the lockup carries the one signet; the project name is type only. */}
+        <Link to="/" className="marke-produkt" aria-label="RDOC Fleetplanner, zur Eventliste">
+          <img className="lockup nur-dunkel" src={logoDark} alt="" width={121} height={26} />
+          <img className="lockup nur-hell" src={logoLight} alt="" width={121} height={26} />
+          <span className="etikett">Fleetplanner</span>
         </Link>
         <nav aria-label="Hauptnavigation">
           <NavLink to="/" end>Events</NavLink>
-          {session.user && <NavLink to="/profil">Profil</NavLink>}
+          {session.user && <NavLink to="/profil">Meine Schiffe</NavLink>}
           {session.user && <NavLink to="/server">Server</NavLink>}
         </nav>
         <div className="reihe">
@@ -66,6 +70,10 @@ function Shell() {
           <Route path="*" element={<p>Diese Seite gibt es nicht. <Link to="/">Zu den Events</Link></p>} />
         </Routes>
       </main>
+      <footer className="fuss">
+        <span>raumdock.org, made by xheadwigx &amp; justcallmedeimos. Infrastructure powered by twitch.tv/justcallmedeimos.</span>
+        <span className="etikett">Testinstanz</span>
+      </footer>
     </>
   );
 }

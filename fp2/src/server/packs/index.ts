@@ -1,8 +1,9 @@
 import { scPack } from "./sc.js";
-import { wowPack } from "./wow.js";
 import type { GamePack } from "./types.js";
 
-const PACKS: GamePack[] = [scPack, wowPack];
+// One pack for now. World of Warcraft was taken out on 2026-12-13 and will be built separately;
+// a new pack only has to be listed here.
+const PACKS: GamePack[] = [scPack];
 const byId = new Map(PACKS.map((p) => [p.pub.id, p]));
 
 export function getPack(id: string): GamePack | undefined {

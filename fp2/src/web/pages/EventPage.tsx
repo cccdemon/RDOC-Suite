@@ -12,7 +12,7 @@ import type { EventView, PackPublic, SignupInput } from "../../shared/types";
 type Proposal = { signupId: string; username: string; slotId: string; slotLabel: string; nodeName: string };
 
 /** The viewer's own state in one sentence, always at the top. */
-function MyStatus({ view, onSignup, onWithdraw }: { view: EventView; onSignup: () => void; onWithdraw: () => void }) {
+function MyStatus({ view, onQuick, onSignup, onWithdraw }: { view: EventView; onQuick: () => void; onSignup: () => void; onWithdraw: () => void }) {
   const { session } = useSession();
   const mine = view.mySignup;
   const open = view.event.status === "offen" || view.event.status === "laeuft";
@@ -24,7 +24,18 @@ function MyStatus({ view, onSignup, onWithdraw }: { view: EventView; onSignup: (
     return (
       <div className="meinstand">
         <p>{mine ? "Du hast dich abgemeldet." : "Du bist nicht angemeldet."}</p>
-        {open ? <button type="button" className="knopf haupt" onClick={onSignup}>Anmelden</button> : <p className="leise">Die Anmeldung ist im Moment nicht offen.</p>}
+        {open ? (
+          <>
+            <div className="reihe">
+              {/* Organizers already have their one primary action (the next status step). */}
+              <button type="button" className={`knopf${view.canAdmin ? "" : " haupt"}`} onClick={onQuick}>Ich bin dabei</button>
+              <button type="button" className="knopf" onClick={onSignup}>Mit Schiff oder Wunschplatz</button>
+            </div>
+            <p className="klein leise">„Ich bin dabei“ meldet dich sofort an, die Leitung teilt dich ein. Ändern kannst du es jederzeit.</p>
+          </>
+        ) : (
+          <p className="leise">Die Anmeldung ist im Moment nicht offen.</p>
+        )}
       </div>
     );
   }
@@ -103,7 +114,7 @@ function CoveragePanel({ view, pack, run, onError }: { view: EventView; pack: Pa
                 ))}
               </ul>
               <div className="reihe">
-                <button type="button" className="knopf haupt" onClick={() => void run("POST", `${base}/autofill`, { apply: true }).then(() => setProposals(null))}>Vorschlag übernehmen</button>
+                <button type="button" className="knopf" onClick={() => void run("POST", `${base}/autofill`, { apply: true }).then(() => setProposals(null))}>Vorschlag übernehmen</button>
                 <button type="button" className="knopf" onClick={() => setProposals(null)}>Verwerfen</button>
               </div>
             </div>
@@ -228,7 +239,7 @@ export function EventPage() {
         {showForm ? (
           <SignupForm view={view} pack={pack} onSubmit={submitSignup} onCancel={() => setShowForm(false)} />
         ) : (
-          <MyStatus view={view} onSignup={() => setShowForm(true)} onWithdraw={() => void run("DELETE", `${base}/signup`)} />
+          <MyStatus view={view} onQuick={() => void run("PUT", `${base}/signup`, { status: "angemeldet" })} onSignup={() => setShowForm(true)} onWithdraw={() => void run("DELETE", `${base}/signup`)} />
         )}
         {view.event.description && <section className="tafel"><h3>Worum es geht</h3><p className="beschreibung">{view.event.description}</p></section>}
       </div>
@@ -240,7 +251,7 @@ export function EventPage() {
               <h2>Planen</h2>
               <span className="klein leise">Du bist hier {ROLE_LABEL[view.role] ?? view.role}.</span>
             </div>
-            {view.canAdmin ? <StatusControl view={view} run={run} /> : <p>Stand: <strong>{EVENT_STATUS_LABEL[view.event.status]}</strong></p>}
+            {view.canAdmin ? <StatusControl view={view} run={run} primary={!showForm} /> : <p>Stand: <strong>{EVENT_STATUS_LABEL[view.event.status]}</strong></p>}
           </section>
           <div className="reiter" role="tablist" aria-label="Bereich">
             {(["anmeldungen", "aufstellung", "deckung"] as const).map((t) => (

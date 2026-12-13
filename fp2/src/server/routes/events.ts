@@ -231,7 +231,7 @@ export function registerEventRoutes(app: FastifyInstance): void {
   app.post("/api/events", async (req, reply) => {
     const auth = await requireUser(req, reply);
     if (!auth) return reply;
-    const body = parse(z.object({ guildId: Id, gameId: Id, ...EventFields, needs: z.array(NeedSchema).max(30) }), req.body, reply);
+    const body = parse(z.object({ guildId: Id, gameId: Id, ...EventFields, needs: z.array(NeedSchema).max(30), open: z.boolean().default(false) }), req.body, reply);
     if (!body) return reply;
     const role = await roleFor(auth.user, body.guildId);
     if (!canAdmin(role)) return fail(reply, 403, "forbidden", "Events legen nur Eventadmins dieses Servers an.");
@@ -249,6 +249,8 @@ export function registerEventRoutes(app: FastifyInstance): void {
         startsAt: new Date(body.startsAt),
         location: body.location,
         visibility: body.visibility,
+        // "Create and open" in one step; a draft stays the second way.
+        status: body.open ? "offen" : "entwurf",
         createdById: auth.user.id,
       },
     });
@@ -686,6 +688,20 @@ export function registerEventRoutes(app: FastifyInstance): void {
   });
 
   // ── deciding ─────────────────────────────────────────────────────
+  // One step for the common case: everyone who waits is in.
+  app.post("/api/events/:id/signups/confirm-all", async (req, reply) => {
+    const c = await organizer(req, reply);
+    if (!c) return reply;
+    const waiting = c.ev.signups.filter((s) => s.status === "angemeldet" || s.status === "vorlaeufig");
+    for (const signup of waiting) {
+      // Reload per person: confirming places offered ships, which changes what is free.
+      const fresh = await loadEvent(c.ev.id);
+      if (fresh) await confirmSignup(fresh, c.pack, signup.id, c.auth.user.id);
+    }
+    await audit(c, "Alle bestätigt", `${waiting.length} Personen`);
+    return sendView(reply, c);
+  });
+
   app.post("/api/events/:id/signups/:signupId/decision", async (req, reply) => {
     const c = await organizer(req, reply);
     if (!c) return reply;

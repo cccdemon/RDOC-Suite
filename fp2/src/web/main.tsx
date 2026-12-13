@@ -7,7 +7,8 @@ import "./styles.css";
 
 const saved = localStorage.getItem("fp2-theme");
 if (saved === "dunkel" || saved === "hell") document.documentElement.dataset.theme = saved;
-else if (window.matchMedia("(prefers-color-scheme: dark)").matches) document.documentElement.dataset.theme = "dunkel";
+// Dark is the brand's default scheme; light only on an explicit system preference.
+else if (window.matchMedia("(prefers-color-scheme: light)").matches) document.documentElement.dataset.theme = "hell";
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>

@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { coverageForNeed, crewCount, nodeFilled, sumCoverage } from "../coverage.js";
 import { scPack } from "../packs/sc.js";
-import { wowPack } from "../packs/wow.js";
 import type { LNeed, LNode, LSlot } from "../packs/types.js";
 
 const node = (id: string, over: Partial<LNode> = {}): LNode => ({
@@ -141,28 +140,5 @@ describe("Star Citizen pack", () => {
     const aboard = node("gl", { name: "Gladius", parentId: "idris" });
     const hints = scPack.checks({ nodes: [carrier, aboard], slots: [slot("p0", "idris", { occupant: person("Maro") }), slot("p1", "gl")], needs: [] });
     expect(hints.map((h) => h.text)).toContain("Gladius an Bord der Idris hat keinen Piloten und zählt deshalb nicht zum Bedarf.");
-  });
-});
-
-describe("World of Warcraft pack", () => {
-  it("fills groups of five", () => {
-    const plan = wowPack.materialize({ kind: "schaden", typeKey: null, count: 7, perNode: null }, { nodes: [], slots: [] });
-    expect(plan.nodes.map((n) => [n.type, n.slots.length])).toEqual([["raid", 0], ["gruppe", 5], ["gruppe", 2]]);
-  });
-
-  it("tops up an existing group before opening a new one", () => {
-    const raid = node("r", { type: "raid" });
-    const g1 = node("g1", { type: "gruppe", parentId: "r" });
-    const existing = [slot("a", "g1", { kind: "tank", required: false }), slot("b", "g1", { kind: "tank", required: false })];
-    const plan = wowPack.materialize({ kind: "heiler", typeKey: null, count: 4, perNode: null }, { nodes: [raid, g1], slots: existing });
-    expect(plan.slots.length).toBe(3);
-    expect(plan.nodes.map((n) => n.slots.length)).toEqual([1]);
-  });
-
-  it("validates a character and derives its roles", () => {
-    expect(wowPack.validateProfile({ klass: "magier", spec: "schutz" }).ok).toBe(false);
-    const ok = wowPack.validateProfile({ klass: "druide", spec: "wiederherstellung", spec2: "waechter" });
-    expect(ok.ok).toBe(true);
-    if (ok.ok) expect(wowPack.profileRoles(ok.data)?.sort()).toEqual(["heiler", "tank"]);
   });
 });

@@ -65,7 +65,7 @@ export function EventNewPage() {
     );
   }
 
-  const submit = () => {
+  const submit = (open: boolean) => {
     if (!guild || !pack) return;
     setBusy(true);
     setError("");
@@ -78,6 +78,7 @@ export function EventNewPage() {
       location,
       visibility,
       needs,
+      open,
     })
       .then((r) => nav(`/events/${r.id}`))
       .catch((e) => setError(message(e)))
@@ -87,11 +88,11 @@ export function EventNewPage() {
   return (
     <div data-game={game} className="stapel">
       <h1>Event planen</h1>
-      <form className="stapel" onSubmit={(e) => { e.preventDefault(); submit(); }}>
+      <form className="stapel" onSubmit={(e) => { e.preventDefault(); submit(true); }}>
         <div className="planraster">
         <div className="stapel">
         <section className="tafel">
-          <h2>Spiel und Vorlage</h2>
+          <h2>{games.length > 1 ? "Spiel und Vorlage" : "Vorlage"}</h2>
           <div className="formular">
             {guilds.length > 1 && (
               <label>
@@ -103,14 +104,16 @@ export function EventNewPage() {
                 </select>
               </label>
             )}
-            <label>
-              Spiel
-              <select value={game} onChange={(e) => { setGameId(e.target.value); setPreset(""); }}>
-                {games.map((g) => (
-                  <option key={g} value={g}>{session.packs.find((p) => p.id === g)?.name ?? g}</option>
-                ))}
-              </select>
-            </label>
+            {games.length > 1 && (
+              <label>
+                Spiel
+                <select value={game} onChange={(e) => { setGameId(e.target.value); setPreset(""); }}>
+                  {games.map((g) => (
+                    <option key={g} value={g}>{session.packs.find((p) => p.id === g)?.name ?? g}</option>
+                  ))}
+                </select>
+              </label>
+            )}
             {pack && (
               <label>
                 Vorlage
@@ -145,13 +148,18 @@ export function EventNewPage() {
             <label>Titel<input value={title} onChange={(e) => setTitle(e.target.value)} required maxLength={120} /></label>
             <label>Beginn<input type="datetime-local" value={startsAt} onChange={(e) => setStartsAt(e.target.value)} required /></label>
             <label>Treffpunkt<input value={location} onChange={(e) => setLocation(e.target.value)} maxLength={200} /></label>
-            <label>Beschreibung<textarea value={description} onChange={(e) => setDescription(e.target.value)} maxLength={8000} /></label>
-            <fieldset>
-              <legend>Wer darf das Event sehen?</legend>
-              <label className="wahl"><input type="radio" name="vis" checked={visibility === "server"} onChange={() => setVisibility("server")} />Nur Mitglieder dieses Discord-Servers</label>
-              <label className="wahl"><input type="radio" name="vis" checked={visibility === "public"} onChange={() => setVisibility("public")} />Jeder mit dem Link. Anmelden können sich trotzdem nur Mitglieder.</label>
-            </fieldset>
           </div>
+          <details className="werkzeug">
+            <summary>Beschreibung und Sichtbarkeit</summary>
+            <div className="formular breit">
+              <label>Beschreibung<textarea value={description} onChange={(e) => setDescription(e.target.value)} maxLength={8000} /></label>
+              <fieldset>
+                <legend>Wer darf das Event sehen?</legend>
+                <label className="wahl"><input type="radio" name="vis" checked={visibility === "server"} onChange={() => setVisibility("server")} />Nur Mitglieder dieses Discord-Servers</label>
+                <label className="wahl"><input type="radio" name="vis" checked={visibility === "public"} onChange={() => setVisibility("public")} />Jeder mit dem Link. Anmelden können sich trotzdem nur Mitglieder.</label>
+              </fieldset>
+            </div>
+          </details>
         </section>
         </div>
 
@@ -165,10 +173,11 @@ export function EventNewPage() {
 
         {error && <p className="fehler" role="alert">{error}</p>}
         <div className="reihe">
-          <button type="submit" className="knopf haupt" disabled={busy || !pack || !title.trim()}>Event als Entwurf anlegen</button>
+          <button type="submit" className="knopf haupt" disabled={busy || !pack || !title.trim()}>Event anlegen und Anmeldung öffnen</button>
+          <button type="button" className="knopf" disabled={busy || !pack || !title.trim()} onClick={() => submit(false)}>Als Entwurf speichern</button>
           <Link className="knopf" to="/">Abbrechen</Link>
         </div>
-        <p className="klein leise">Ein Entwurf ist nur für Eventadmins und Eventhelferadmins sichtbar. Auf der Event-Seite öffnest du die Anmeldung.</p>
+        <p className="klein leise">Ein Entwurf ist nur für Eventadmins und Eventhelferadmins sichtbar. Bedarf und Eckdaten kannst du auch später noch ändern.</p>
       </form>
     </div>
   );
