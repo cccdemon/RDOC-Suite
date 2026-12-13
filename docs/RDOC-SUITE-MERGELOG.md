@@ -2,6 +2,8 @@
 
 ## Completed - 2026-12-13: fp2 — Layout nutzt die Breite, Gestaltung ausgebaut
 
+Commit `4619f6f`, am selben Tag ueber Proxmox-Host → LXC 103 ausgerollt (`up -d --build fp2`).
+
 Lokal in Docker geprueft: Build gruen, Smoke 62/62, Browserlaeufe bei 1920, 1366 (dunkel) und 390px
 ohne Konsolenfehler, Screenshots gesichtet. Nebenbei: Raid mit einer Wurzel verteilt seine Gruppen
 auf Spalten (`.kinder`), Event-Kopf im dunklen Design als getoente Flaeche statt Vollton.
