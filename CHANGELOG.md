@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed - fp2: Layout und Gestaltung (2026-12-13)
+
+Nur Testinstanz `fp2/src/web`, keine API-Änderung. Seitenbreite bis 1840px statt 1280px. Event-Seite:
+Anmeldungen und Deckung als mitlaufende Seitenspalten, Aufstellung mehrspaltig (CSS-Spalten, Raid-
+Gruppen ebenso), Event-Kopf mit großer Belegungszahl. Eventliste als Kartenraster mit Datumsblock,
+Planen in zwei Spalten. Dunkle Kopfleiste mit Signet, Status als Plaketten, Hover- und Fokus-Zustände,
+Schatten-Tokens.
+
 ### Added - fp2: Person eintragen, Vorlagen speichern (2026-12-12)
 
 Nur Testinstanz `fp2/`. Eventadmins und Eventhelferadmins tragen ein Mitglied des Servers in ein
