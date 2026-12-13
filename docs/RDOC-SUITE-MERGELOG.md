@@ -2,6 +2,8 @@
 
 ## Completed - 2026-12-13 (2): fp2 — nur Star Citizen, RDOC-Designguide, einfachere Wege
 
+Commit `dccd680`, am selben Tag ueber Proxmox-Host → LXC 103 ausgerollt (`up -d --build fp2`).
+
 Lokal in Docker geprueft: Build gruen, 16 Unit-Tests (3 WoW-Tests entfallen), Smoke 58/58 (WoW-
 Abschnitt raus, neu: anlegen-und-oeffnen, alle bestaetigen, Spiel ohne Pack abgelehnt), Browserlauf
 Ersteller + zwei Teilnehmer (Desktop, 390px, hell und dunkel) ohne Konsolenfehler; alle vier
